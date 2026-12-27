@@ -1,6 +1,6 @@
 # Conservatoire V2 · Melody-first Functional Ear Trainer
 
-Static web app / installable PWA. No build step and no audio CDN dependency.
+Static web app / installable PWA. No build step. Tone.js and real instrument samples are loaded from external CDNs.
 
 ## Install on GitHub Pages
 1. Create a public GitHub repository, e.g. `conservatoire`.
@@ -22,7 +22,7 @@ Static web app / installable PWA. No build step and no audio CDN dependency.
 - The 10 bundled tracks are **original teaching studies** evoking decade styles, not verified transcriptions of commercial songs.
 
 ## Audio and limitations
-- Web Audio uses two synchronized scheduled voices. Melody is louder than harmony. Nylon and piano modes are **synthesized approximations**, not recorded samples. This avoids CDN failure and allows offline playback after caching.
+- Audio uses two synchronized scheduled voices. Melody is louder than harmony. The two Configure options are **Classical Nylon Guitar** and **Grand Piano**, using sampled instruments via Tone.Sampler and FluidR3_GM. If samples cannot load, the app uses a temporary synthesis fallback (not an extra instrument option). Offline sampled audio is not guaranteed unless Tone.js and sample assets are hosted locally.
 - iOS Safari audio requires user interaction. Test sound with hardware mute switch, Bluetooth/headphones, and Home Screen launch. Test offline by loading online first, closing/reopening the PWA in airplane mode.
 - `@import` Google Fonts is optional; fallback fonts are provided offline.
 - No actual device/browser listening test has been performed in this environment. See automated checks in `tests.js`.
