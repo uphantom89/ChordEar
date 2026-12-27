@@ -26,7 +26,7 @@
       color: var(--ink); font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
       padding: 20px 16px 48px; display: flex; justify-content: center;
     }
-    .wrap { width: 100%; max-width: 580px; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 14px; }
     .masthead {
       display: flex; justify-content: space-between; align-items: flex-end;
       padding-bottom: 12px; border-bottom: 1px solid var(--line);
@@ -41,14 +41,17 @@
     .tab.active { background: var(--brass-soft); color: var(--brass); border: 1px solid var(--line-strong); }
 
     .panel { background: var(--paper); border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .subbox { background: var(--paper-2); border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     label { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 5px; }
-    select, textarea {
+    select, input[type="number"], textarea {
       width: 100%; background: var(--paper-2); color: var(--ink);
-      border: 1px solid var(--line); padding: 9px 10px; font-size: 0.86rem; font-family: inherit; outline: none;
+      border: 1px solid var(--line); padding: 9px 10px; font-size: 0.84rem; font-family: inherit; outline: none;
     }
-    select:focus, textarea:focus { border-color: var(--brass); }
+    .subbox select, .subbox input[type="number"], .subbox textarea { background: var(--bg); }
+    textarea { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; line-height: 1.45; resize: vertical; }
+    select:focus, input:focus, textarea:focus { border-color: var(--brass); }
 
     .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .seg button {
@@ -61,7 +64,6 @@
       font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.06rem;
       color: var(--brass); border-top: 1px solid var(--line); padding-top: 8px;
     }
-
     .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .slot {
       min-height: 66px; background: var(--paper-2); border: 1px solid var(--line);
@@ -74,11 +76,13 @@
     .slot .sub { font-family: "JetBrains Mono", monospace; font-size: 0.64rem; color: var(--muted); }
 
     .actions { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; }
-    button.act { border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); padding: 11px 10px; font-size: 0.83rem; cursor: pointer; }
+    button.act { border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); padding: 10px; font-size: 0.82rem; cursor: pointer; }
+    .subbox button.act { background: var(--paper); }
     button.act.primary { background: var(--brass); color: #14110d; border-color: var(--brass); font-weight: 600; }
     button.act:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .status { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .toast { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; color: var(--brass); min-height: 18px; }
     .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
     .chord-key { background: var(--paper-2); border: 1px solid var(--line); color: var(--ink); padding: 11px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
     .chord-key:hover { border-color: var(--brass); }
@@ -193,18 +197,67 @@
         </div>
       </div>
 
+      <!-- AI PROMPT BUILDER BOX -->
+      <div class="subbox">
+        <div class="meta-strip" style="border-top:0; padding-top:0;">
+          <label style="margin:0; color:var(--brass);">AI Prompt Builder (Kèm data hiện có chống trùng)</label>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:0.7rem;" id="catalogStats">VN: 0 · EN: 0</span>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label for="promptTarget">Vùng xuất</label>
+            <select id="promptTarget">
+              <option value="BOTH">VN + EN</option>
+              <option value="VN">Chỉ VN</option>
+              <option value="EN">Chỉ EN</option>
+            </select>
+          </div>
+          <div>
+            <label for="promptEra">Era ưu tiên</label>
+            <select id="promptEra">
+              <option value="ALL">80s–20s</option>
+              <option value="80s">80s</option>
+              <option value="90s">90s</option>
+              <option value="00s">00s</option>
+              <option value="10s">10s</option>
+              <option value="20s">20s</option>
+            </select>
+          </div>
+          <div>
+            <label for="promptCount">Số bài / vùng</label>
+            <input type="number" id="promptCount" min="1" max="30" value="8" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="promptFormat">Kiểu JSON trả về</label>
+            <select id="promptFormat">
+              <option value="delta">Delta: {"add_VN":[...],"add_EN":[...]}</option>
+              <option value="full">Full repo: {"VN":[...],"EN":[...]}</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:6px;">
+            <button class="act primary" id="buildPromptBtn" type="button" style="flex:1;">Build Prompt</button>
+            <button class="act" id="copyPromptBtn" type="button" style="flex:1;">Copy Prompt</button>
+          </div>
+        </div>
+        <textarea id="promptBox" rows="8" spellcheck="false" placeholder="Bấm Build Prompt để tạo prompt kèm danh sách bài hiện có..."></textarea>
+      </div>
+
       <div class="meta-strip">
         <span id="configSummary">Đang chọn: VN · Level 1</span>
         <button class="act" id="resetRepoBtn" type="button">Reset kho bài mặc định</button>
       </div>
 
       <div>
-        <label for="jsonBox">Kho bài hát JSON (dán thêm bài từ hội thoại khác → Apply)</label>
+        <label for="jsonBox">Kho bài hát JSON (dán Full JSON hoặc Delta JSON từ AI)</label>
         <textarea id="jsonBox" rows="6" spellcheck="false"></textarea>
-        <div class="grid-2" style="margin-top:8px;">
-          <button class="act primary" id="applyJsonBtn" type="button">Apply JSON vào máy</button>
+        <div class="grid-3" style="margin-top:8px;">
+          <button class="act primary" id="applyJsonBtn" type="button">Apply / Merge JSON</button>
           <button class="act" id="copyJsonBtn" type="button">Copy JSON</button>
+          <button class="act" id="dedupeBtn" type="button">Lọc trùng kho</button>
         </div>
+        <div class="toast" id="configToast"></div>
       </div>
     </section>
   </div>
@@ -213,6 +266,7 @@
     const STORAGE_KEY = "conservatoire_repo_v1";
     const SOUNDFONT_BASE = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/";
     const SAMPLE_NOTES = ["C3","E3","G3","B3","C4","E4","G4","B4","D5","E5"];
+    const CHORD_WHITELIST = ["I","I6","Imaj7","ii","ii7","iii","III","IV","IV6","V","V6","V7","V/V","bVI","bVII","vi","vi7","i","iv","v","VI","VII"];
 
     const CHORDS = {
       I:     { intervals: [0, 4, 7],      bass: -12, name: "Maj" },
@@ -255,17 +309,92 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) return JSON.parse(saved);
       } catch (_) {}
-      return window.CONSERVATOIRE_REPERTOIRE || { VN: [], EN: [] };
+      const base = window.CONSERVATOIRE_REPERTOIRE || { VN: [], EN: [] };
+      return { version: base.version || 1, VN: [...(base.VN || [])], EN: [...(base.EN || [])] };
     }
 
     let repo = loadRepo();
-    let region = "VN"; // "VN" | "EN"
+    let region = "VN";
     let sampler = null, fallbackSynth = null, samplerReady = false;
     let target = [], melody = [], guess = [], checked = false, playing = false;
     let streak = 0, okCount = 0, totalCount = 0, reviewQueue = [];
     let currentKeyMidi = 60, currentCadence = ["I", "IV", "V", "I"], currentSongMeta = null;
 
     const $ = id => document.getElementById(id);
+    const setToast = msg => { $("configToast").textContent = msg; };
+
+    function normTitle(s) {
+      return String(s || "")
+        .replace(/\(.*?\)/g, "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function dedupeList(list) {
+      const seenIds = new Set();
+      const seenKeys = new Set();
+      const out = [];
+      for (const item of (list || [])) {
+        if (!item || !item.title) continue;
+        const id = String(item.id || "").trim();
+        const key = `${normTitle(item.title)}|${normTitle(item.artist)}`;
+        if ((id && seenIds.has(id)) || seenKeys.has(key)) continue;
+        if (id) seenIds.add(id);
+        seenKeys.add(key);
+        out.push(item);
+      }
+      return out;
+    }
+
+    function nextIdHint(list, prefix, era) {
+      const eraTag = era === "ALL" ? "90" : era.replace("s", "");
+      const pattern = new RegExp(`^${prefix}-${eraTag}-(\\d+)$`);
+      let maxN = 0;
+      for (const s of (list || [])) {
+        const m = String(s.id || "").match(pattern);
+        if (m) maxN = Math.max(maxN, Number(m[1]));
+      }
+      return `${prefix}-${eraTag}-${String(maxN + 1).padStart(2, "0")}`;
+    }
+
+    function buildAIPrompt() {
+      const targetRegion = $("promptTarget").value;
+      const era = $("promptEra").value;
+      const count = Math.max(1, Math.min(30, Number($("promptCount").value) || 8));
+      const fmt = $("promptFormat").value;
+      const lvl = Number($("levelSelect").value);
+
+      const compact = arr => (arr || []).map(s => `${s.id}|${s.title}|${s.artist}|${s.era}`);
+      const vnList = compact(repo.VN);
+      const enList = compact(repo.EN);
+
+      const existingBlock =
+        (targetRegion !== "EN" ? `EXISTING_VN (${vnList.length}):\n${vnList.join("\n")}\n\n` : "") +
+        (targetRegion !== "VN" ? `EXISTING_EN (${enList.length}):\n${enList.join("\n")}\n\n` : "");
+
+      const outShape = fmt === "delta"
+        ? `{"add_VN":[...],"add_EN":[...]} (chỉ chứa bài MỚI; nếu chọn chỉ VN thì "add_EN":[] và ngược lại)`
+        : `{"version":${repo.version || 1},"VN":[...],"EN":[...]} (giữ nguyên toàn bộ bài cũ + nối thêm bài mới)`;
+
+      const nextHints = [
+        targetRegion !== "EN" ? `VN next id gợi ý: ${nextIdHint(repo.VN, "vn", era)}` : "",
+        targetRegion !== "VN" ? `EN next id gợi ý: ${nextIdHint(repo.EN, "en", era)}` : ""
+      ].filter(Boolean).join(" | ");
+
+      const prompt = [
+        `Bạn là bộ biên tập dữ liệu cho ứng dụng "Conservatoire". Hãy bổ sung bài hát MỚI, KHÔNG trùng danh sách hiện có, xuất ĐÚNG JSON hợp lệ (không markdown fence, không giải thích).`,
+        `YÊU CẦU: Vùng=${targetRegion} | Era ưu tiên=${era} | Số lượng=${count} bài/vùng | Level trọng tâm=Level ${lvl} (phủ đều 1..8).`,
+        `GỢI Ý ID: ${nextHints}`,
+        `SCHEMA MỖI BÀI: {"id":string,"title":string,"artist":string,"era":"80s|90s|00s|10s|20s","levels":[1..8],"keyMidi":int,"mode":"major|minor","prog":[4 chords],"melodyIntervals":[[4 ints],[4 ints],[4 ints],[4 ints]]}`,
+        `CHORD WHITELIST: ${CHORD_WHITELIST.join(", ")}`,
+        `ĐỊNH DẠNG TRẢ VỀ: ${outShape}`,
+        `CHỐNG TRÙNG: So khớp cả id lẫn tên bài (bỏ dấu, bỏ ngoặc) + nghệ sĩ với danh sách bên dưới.`,
+        existingBlock.trim()
+      ].join("\n\n");
+
+      $("promptBox").value = prompt;
+      setToast("Đã tạo prompt kèm danh sách bài hiện có.");
+    }
 
     async function initAudio() {
       await Tone.start();
@@ -307,8 +436,9 @@
       $("regionVN").classList.toggle("active", region === "VN");
       $("regionEN").classList.toggle("active", region === "EN");
       $("poolCount").textContent = pool.length;
+      $("catalogStats").textContent = `VN: ${(repo.VN || []).length} · EN: ${(repo.EN || []).length}`;
       $("configSummary").textContent = `Đang chọn: ${region} · Level ${lvl} · Era ${era} (${pool.length} bài)`;
-      $("jsonBox").value = JSON.stringify(repo, null, 2);
+      $("jsonBox").value = JSON.stringify({ version: repo.version || 1, VN: repo.VN || [], EN: repo.EN || [] }, null, 2);
       renderPad();
     }
 
@@ -356,11 +486,8 @@
 
       if (fromReview && reviewQueue.length) {
         const item = reviewQueue.shift();
-        currentKeyMidi = item.keyMidi;
-        currentCadence = item.cadence;
-        target = item.target;
-        melody = item.melody;
-        currentSongMeta = item.meta;
+        currentKeyMidi = item.keyMidi; currentCadence = item.cadence;
+        target = item.target; melody = item.melody; currentSongMeta = item.meta;
         $("queueCount").textContent = reviewQueue.length;
       } else {
         const candidates = filteredSongs();
@@ -372,21 +499,18 @@
           melody = (song.melodyIntervals || target.map(() => [0, 4, 7, 4])).map(arr => arr.map(iv => currentKeyMidi + 12 + iv));
           currentSongMeta = song;
         } else {
-          currentKeyMidi = 60;
-          currentCadence = lvlCfg.cadence;
+          currentKeyMidi = 60; currentCadence = lvlCfg.cadence;
           target = [lvlCfg.pool[0], ...Array.from({ length: 3 }, () => lvlCfg.pool[Math.floor(Math.random() * lvlCfg.pool.length)])];
           melody = target.map(r => (CHORDS[r]?.intervals || [0,4,7]).map(iv => currentKeyMidi + 12 + iv));
           currentSongMeta = null;
         }
       }
 
-      guess = [];
-      checked = false;
+      guess = []; checked = false;
       $("songCue").textContent = currentSongMeta
         ? `Bài tham chiếu (${region} · ${currentSongMeta.era}): ${currentSongMeta.title} — ${currentSongMeta.artist}`
         : `Bài tham chiếu (${region}): Random pool Level ${lvl}`;
-      $("replayBtn").disabled = false;
-      $("cadenceBtn").disabled = false;
+      $("replayBtn").disabled = false; $("cadenceBtn").disabled = false;
       $("reviewBtn").disabled = reviewQueue.length === 0;
       renderSlots();
     }
@@ -402,10 +526,8 @@
 
     async function playDictation(withCadence = true) {
       if (playing || !target.length) return;
-      await initAudio();
-      playing = true;
-      const start = Tone.now() + 0.08;
-      let t = start;
+      await initAudio(); playing = true;
+      const start = Tone.now() + 0.08; let t = start;
       if (withCadence) {
         $("status").textContent = "Establishing key cadence…";
         currentCadence.forEach(r => { playChordArticulation(r, t, 0.52); t += 0.58; });
@@ -423,20 +545,17 @@
 
     function verify() {
       if (!target.length || guess.length !== target.length || checked) return;
-      checked = true;
-      totalCount++;
+      checked = true; totalCount++;
       const ok = target.every((r, i) => guess[i] === r);
       if (ok) { streak++; okCount++; $("status").textContent = "Chính xác!"; }
       else {
         streak = 0;
         reviewQueue.push({ keyMidi: currentKeyMidi, cadence: [...currentCadence], target: [...target], melody: melody.map(m => [...m]), meta: currentSongMeta });
-        $("queueCount").textContent = reviewQueue.length;
-        $("reviewBtn").disabled = false;
+        $("queueCount").textContent = reviewQueue.length; $("reviewBtn").disabled = false;
         $("status").textContent = `Đáp án: ${target.join(" – ")}`;
         if ($("autoAdvance").checked) setTimeout(() => { setupRound(true); playDictation(true); }, 1300);
       }
-      $("streak").textContent = streak;
-      $("score").textContent = `${okCount}/${totalCount}`;
+      $("streak").textContent = streak; $("score").textContent = `${okCount}/${totalCount}`;
       renderSlots();
     }
 
@@ -448,24 +567,54 @@
     $("levelSelect").onchange = syncConfigUI;
     $("eraSelect").onchange = syncConfigUI;
 
+    $("buildPromptBtn").onclick = buildAIPrompt;
+    $("copyPromptBtn").onclick = async () => {
+      if (!$("promptBox").value) buildAIPrompt();
+      await navigator.clipboard?.writeText($("promptBox").value);
+      setToast("Đã copy AI Prompt.");
+    };
+
     $("applyJsonBtn").onclick = () => {
       try {
-        const parsed = JSON.parse($("jsonBox").value);
-        if (!parsed.VN || !parsed.EN) throw new Error("Thiếu mảng VN hoặc EN");
-        repo = parsed;
+        const raw = $("jsonBox").value.trim().replace(/^```json\s*/i, "").replace(/```$/i, "");
+        const parsed = JSON.parse(raw);
+        let nextVN = repo.VN || [], nextEN = repo.EN || [];
+        if (Array.isArray(parsed.add_VN) || Array.isArray(parsed.add_EN)) {
+          nextVN = dedupeList([...nextVN, ...(parsed.add_VN || [])]);
+          nextEN = dedupeList([...nextEN, ...(parsed.add_EN || [])]);
+        } else if (Array.isArray(parsed.VN) && Array.isArray(parsed.EN)) {
+          nextVN = dedupeList(parsed.VN);
+          nextEN = dedupeList(parsed.EN);
+        } else {
+          throw new Error("Cần {VN, EN} hoặc {add_VN, add_EN}");
+        }
+        const addedVN = Math.max(0, nextVN.length - (repo.VN || []).length);
+        const addedEN = Math.max(0, nextEN.length - (repo.EN || []).length);
+        repo = { version: parsed.version || repo.version || 1, VN: nextVN, EN: nextEN };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(repo));
         syncConfigUI();
-        alert("Đã lưu kho bài hát mới vào máy!");
-      } catch (e) { alert("JSON chưa hợp lệ: " + e.message); }
+        setToast(`Đã lưu & lọc trùng. Mới thêm: +${addedVN} VN, +${addedEN} EN.`);
+      } catch (e) { setToast("Lỗi JSON: " + e.message); }
     };
+
     $("copyJsonBtn").onclick = async () => {
       await navigator.clipboard?.writeText($("jsonBox").value);
-      alert("Đã copy JSON!");
+      setToast("Đã copy kho JSON hiện tại.");
     };
+
+    $("dedupeBtn").onclick = () => {
+      repo = { ...repo, VN: dedupeList(repo.VN), EN: dedupeList(repo.EN) };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(repo));
+      syncConfigUI();
+      setToast("Đã lọc trùng toàn bộ VN & EN.");
+    };
+
     $("resetRepoBtn").onclick = () => {
       localStorage.removeItem(STORAGE_KEY);
-      repo = window.CONSERVATOIRE_REPERTOIRE;
+      const base = window.CONSERVATOIRE_REPERTOIRE || { VN: [], EN: [] };
+      repo = { version: base.version || 1, VN: [...(base.VN || [])], EN: [...(base.EN || [])] };
       syncConfigUI();
+      setToast("Đã khôi phục kho bài mặc định.");
     };
 
     $("newBtn").onclick = async () => { setupRound(false); await playDictation(true); };
@@ -482,6 +631,7 @@
     $("reviewBtn").onclick = async () => { setupRound(true); await playDictation(true); };
 
     syncConfigUI();
+    buildAIPrompt();
     renderSlots();
   </script>
 </body>
