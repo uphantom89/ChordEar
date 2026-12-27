@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ChordEar" />
+  <title>ChordEar — Progressive Ear Trainer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.5.86/Tone.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 2px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.02em; }
+    .score-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .slot {
+      background: var(--bg);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      height: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+    }
+    .slot.active {
+      border-color: var(--accent);
+      border-style: solid;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+    .slot.correct {
+      border-color: var(--success);
+      border-style: solid;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+    }
+    .slot.wrong {
+      border-color: var(--danger);
+      border-style: solid;
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+    }
+    .slot small {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      grid-column: span 2;
+      font-size: 1rem;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .chord-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .chord-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 16px 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .chord-btn span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    .chord-btn:hover { border-color: var(--accent); }
+    .status {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 22px;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .row-actions button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🎵 ChordEar</h1>
+      <div class="score-badge">Streak: <span id="streak">0</span> | <span id="score">0/0</span></div>
+    </header>
+
+    <div class="card">
+      <label for="levelSelect">Progressive Level (Simple → Hard)</label>
+      <select id="levelSelect">
+        <option value="1">Level 1: I & V (2 Chords - Major)</option>
+        <option value="2">Level 2: I, IV, V (Core 3 Chords - Major)</option>
+        <option value="3">Level 3: I, IV, V, vi (Pop Progressions)</option>
+        <option value="4">Level 4: Full Diatonic Major (I–vi, ii, iii)</option>
+        <option value="5">Level 5: Natural Minor (i, iv, v, VI, VII)</option>
+      </select>
+      <div style="margin-top: 10px; display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:var(--muted);">
+        <span>Key: <strong id="keyLabel" style="color:var(--text);">C Major</strong></span>
+        <label style="margin:0; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="melodyToggle" checked /> Melody + Chords
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <button class="btn-primary" id="newBtn">▶ New Round (Cadence + Progression)</button>
+        <button class="btn-secondary" id="replayBtn" disabled>↻ Replay</button>
+        <button class="btn-outline" id="cadenceBtn" disabled>♩ Play Cadence</button>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="status" id="status">Tap "New Round" to start listening</div>
+      <div class="row-actions">
+        <button class="btn-outline" id="backspaceBtn" disabled>⌫ Undo</button>
+        <button class="btn-secondary" id="checkBtn" disabled>Check Answer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Select the 4 chords in order:</label>
+      <div class="chord-pad" id="chordPad"></div>
+    </div>
+  </div>
+
+  <script>
+    const LEVELS = {
+      1: { key: "C Major", mode: "major", root: 0, pool: ["I", "V"], cadence: ["I", "IV", "V", "I"] },
+      2: { key: "C Major", mode: "major", root: 0, pool: ["I", "IV", "V"], cadence: ["I", "IV", "V", "I"] },
+      3: { key: "C Major", mode: "major", root: 0, pool: ["I", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
+      4: { key: "C Major", mode: "major", root: 0, pool: ["I", "ii", "iii", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
+      5: { key: "A Minor", mode: "minor", root: -3, pool: ["i", "iv", "v", "VI", "VII"], cadence: ["i", "iv", "v", "i"] }
+    };
+
+    const CHORD_DEFS = {
+      // Major scale degrees relative to C4 (MIDI 60)
+      I:   { notes: [60, 64, 67], bass: 48, label: "C" },
+      ii:  { notes: [62, 65, 69], bass: 50, label: "Dm" },
+      iii: { notes: [64, 67, 71], bass: 52, label: "Em" },
+      IV:  { notes: [65, 69, 72], bass: 53, label: "F" },
+      V:   { notes: [67, 71, 74], bass: 55, label: "G" },
+      vi:  { notes: [69, 72, 76], bass: 57, label: "Am" },
+      // Natural minor degrees relative to A3 (MIDI 57)
+      i:   { notes: [57, 60, 64], bass: 45, label: "Am" },
+      iv:  { notes: [62, 65, 69], bass: 50, label: "Dm" },
+      v:   { notes: [64, 67, 71], bass: 52, label: "Em" },
+      VI:  { notes: [65, 69, 72], bass: 53, label: "F" },
+      VII: { notes: [67, 71, 74], bass: 55, label: "G" }
+    };
+
+    let chordSynth, melodySynth, bassSynth;
+    let currentProgression = [];
+    let currentMelody = [];
+    let userGuess = [];
+    let totalRounds = 0, correctRounds = 0, streak = 0;
+    let isPlaying = false;
+    let isChecked = false;
+
+    const $ = id => document.getElementById(id);
+
+    async function initAudio() {
+      await Tone.start();
+      if (!chordSynth) {
+        chordSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.04, decay: 0.3, sustain: 0.5, release: 0.9 }
+        }).toDestination();
+        chordSynth.volume.value = -10;
+
+        melodySynth = new Tone.Synth({
+          oscillator: { type: "sine" },
+          envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.4 }
+        }).toDestination();
+        melodySynth.volume.value = -4;
+
+        bassSynth = new Tone.Synth({
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.03, decay: 0.2, sustain: 0.6, release: 0.5 }
+        }).toDestination();
+        bassSynth.volume.value = -6;
+      }
+    }
+
+    function midiToFreq(m) {
+      return Tone.Frequency(m, "midi").toFrequency();
+    }
+
+    function getLevel() {
+      return LEVELS[$("levelSelect").value];
+    }
+
+    function renderChordPad() {
+      const lvl = getLevel();
+      $("keyLabel").textContent = lvl.key;
+      const pad = $("chordPad");
+      pad.innerHTML = "";
+      lvl.pool.forEach(rom => {
+        const btn = document.createElement("button");
+        btn.className = "chord-btn";
+        btn.innerHTML = `${rom}<span>${CHORD_DEFS[rom].label}</span>`;
+        btn.onclick = () => pickChord(rom);
+        pad.appendChild(btn);
+      });
+    }
+
+    function renderSlots() {
+      const slots = $("slots");
+      slots.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const div = document.createElement("div");
+        div.className = "slot";
+        if (i === userGuess.length && !isChecked && currentProgression.length) {
+          div.classList.add("active");
+        }
+        if (isChecked) {
+          const ok = userGuess[i] === currentProgression[i];
+          div.classList.add(ok ? "correct" : "wrong");
+          div.innerHTML = `${userGuess[i] || "?"}${ok ? "" : `<small>ans: ${currentProgression[i]}</small>`}`;
+        } else {
+          div.textContent = userGuess[i] || "";
+        }
+        slots.appendChild(div);
+      }
+      $("backspaceBtn").disabled = userGuess.length === 0 || isChecked;
+      $("checkBtn").disabled = userGuess.length !== 4 || isChecked;
+    }
+
+    function pickChord(rom) {
+      if (!currentProgression.length || isChecked || userGuess.length >= 4) return;
+      userGuess.push(rom);
+      renderSlots();
+    }
+
+    function generateProgression() {
+      const lvl = getLevel();
+      const first = lvl.mode === "major" ? "I" : "i";
+      const prog = [first];
+      for (let i = 1; i < 4; i++) {
+        const pick = lvl.pool[Math.floor(Math.random() * lvl.pool.length)];
+        prog.push(pick);
+      }
+      currentProgression = prog;
+      // Generate a 4-note-per-bar melody using chord tones + octave above
+      currentMelody = prog.map(rom => {
+        const chordNotes = CHORD_DEFS[rom].notes.map(n => n + 12);
+        return [0, 1, 2, 3].map(() => chordNotes[Math.floor(Math.random() * chordNotes.length)]);
+      });
+      userGuess = [];
+      isChecked = false;
+      renderSlots();
+    }
+
+    function playChordAt(rom, time, duration = 0.85) {
+      const def = CHORD_DEFS[rom];
+      chordSynth.triggerAttackRelease(def.notes.map(midiToFreq), duration, time);
+      bassSynth.triggerAttackRelease(midiToFreq(def.bass), duration, time);
+    }
+
+    async function playSequence(withCadence = true) {
+      if (isPlaying) return;
+      await initAudio();
+      isPlaying = true;
+      const now = Tone.now() + 0.08;
+      let t = now;
+
+      if (withCadence) {
+        $("status").textContent = "Listening to cadence (establishing key)...";
+        const cad = getLevel().cadence;
+        cad.forEach(rom => {
+          playChordAt(rom, t, 0.52);
+          t += 0.58;
+        });
+        t += 0.45;
+      }
+
+      const showMelody = $("melodyToggle").checked;
+      setTimeout(() => {
+        $("status").textContent = showMelody ? "Listening to melody + chords..." : "Listening to chords...";
+      }, withCadence ? 2400 : 50);
+
+      currentProgression.forEach((rom, barIdx) => {
+        playChordAt(rom, t, 1.35);
+        if (showMelody) {
+          currentMelody[barIdx].forEach((mNote, beat) => {
+            melodySynth.triggerAttackRelease(midiToFreq(mNote), 0.28, t + beat * 0.36);
+          });
+        }
+        t += 1.48;
+      });
+
+      setTimeout(() => {
+        isPlaying = false;
+        if (!isChecked) $("status").textContent = "Tap the 4 chords you heard!";
+      }, (t - now) * 1000);
+    }
+
+    function checkAnswer() {
+      if (userGuess.length !== 4 || isChecked) return;
+      isChecked = true;
+      totalRounds++;
+      const allRight = userGuess.every((g, i) => g === currentProgression[i]);
+      if (allRight) {
+        correctRounds++;
+        streak++;
+        $("status").textContent = "Spot on! Tap 'New Round' to keep going.";
+      } else {
+        streak = 0;
+        $("status").textContent = `Answer: ${currentProgression.join(" – ")}`;
+      }
+      $("streak").textContent = streak;
+      $("score").textContent = `${correctRounds}/${totalRounds}`;
+      renderSlots();
+    }
+
+    $("levelSelect").onchange = () => {
+      currentProgression = [];
+      userGuess = [];
+      isChecked = false;
+      $("replayBtn").disabled = true;
+      $("cadenceBtn").disabled = true;
+      $("status").textContent = "Level changed! Tap 'New Round' to listen.";
+      renderChordPad();
+      renderSlots();
+    };
+
+    $("newBtn").onclick = () => {
+      generateProgression();
+      $("replayBtn").disabled = false;
+      $("cadenceBtn").disabled = false;
+      playSequence(true);
+    };
+
+    $("replayBtn").onclick = () => playSequence(false);
+    $("cadenceBtn").onclick = async () => {
+      if (isPlaying) return;
+      await initAudio();
+      isPlaying = true;
+      let t = Tone.now() + 0.05;
+      getLevel().cadence.forEach(rom => {
+        playChordAt(rom, t, 0.55);
+        t += 0.6;
+      });
+      setTimeout(() => { isPlaying = false; }, 2500);
+    };
+
+    $("backspaceBtn").onclick = () => {
+      if (userGuess.length > 0 && !isChecked) {
+        userGuess.pop();
+        renderSlots();
+      }
+    };
+
+    $("checkBtn").onclick = checkAnswer;
+
+    renderChordPad();
+    renderSlots();
+  </script>
+</body>
+</html>
