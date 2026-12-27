@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -11,128 +11,82 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.5.86/Tone.js"></script>
+  <script src="./repertoire.js"></script>
   <style>
     :root {
-      --bg: #12100e;
-      --paper: #191613;
-      --paper-2: #211d19;
-      --ink: #ebe4d8;
-      --muted: #9e9384;
-      --brass: #c8a96e;
-      --brass-soft: rgba(200, 169, 110, 0.14);
-      --line: rgba(235, 228, 216, 0.12);
-      --line-strong: rgba(200, 169, 110, 0.42);
-      --ok: #7ea384;
-      --err: #c77264;
+      --bg: #12100e; --paper: #191613; --paper-2: #211d19;
+      --ink: #ebe4d8; --muted: #9e9384; --brass: #c8a96e;
+      --brass-soft: rgba(200, 169, 110, 0.14); --line: rgba(235, 228, 216, 0.12);
+      --line-strong: rgba(200, 169, 110, 0.42); --ok: #7ea384; --err: #c77264;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(900px 520px at 50% -10%, rgba(200, 169, 110, 0.08), transparent 65%),
-        var(--bg);
-      color: var(--ink);
-      font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
-      padding: 20px 16px 48px;
-      display: flex;
-      justify-content: center;
+      margin: 0; min-height: 100vh;
+      background: radial-gradient(900px 520px at 50% -10%, rgba(200, 169, 110, 0.08), transparent 65%), var(--bg);
+      color: var(--ink); font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+      padding: 20px 16px 48px; display: flex; justify-content: center;
     }
-    .wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+    .wrap { width: 100%; max-width: 580px; display: flex; flex-direction: column; gap: 14px; }
     .masthead {
       display: flex; justify-content: space-between; align-items: flex-end;
-      padding-bottom: 14px; border-bottom: 1px solid var(--line);
+      padding-bottom: 12px; border-bottom: 1px solid var(--line);
     }
-    .eyebrow {
-      font-family: "JetBrains Mono", monospace; font-size: 0.68rem;
-      letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass);
-    }
-    h1 {
-      margin: 4px 0 0; font-family: "Cormorant Garamond", Georgia, serif;
-      font-weight: 600; font-size: 2rem; line-height: 1; letter-spacing: 0.01em;
-    }
-    .metrics {
-      text-align: right; font-family: "JetBrains Mono", monospace;
-      font-size: 0.78rem; color: var(--muted); line-height: 1.45;
-    }
-    .metrics strong { color: var(--ink); font-weight: 600; }
+    .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); }
+    h1 { margin: 4px 0 0; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 2rem; line-height: 1; }
+    .metrics { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+    .metrics strong { color: var(--ink); }
 
-    .mode-switch {
-      display: grid; grid-template-columns: 1fr 1fr;
-      background: var(--paper); border: 1px solid var(--line); border-radius: 2px; padding: 3px;
-    }
-    .mode-btn {
-      background: transparent; border: 0; color: var(--muted); padding: 9px 10px;
-      font-size: 0.82rem; font-weight: 500; cursor: pointer; letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .mode-btn.active { background: var(--brass-soft); color: var(--brass); border: 1px solid var(--line-strong); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--paper); border: 1px solid var(--line); padding: 3px; }
+    .tab { background: transparent; border: 0; color: var(--muted); padding: 9px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; }
+    .tab.active { background: var(--brass-soft); color: var(--brass); border: 1px solid var(--line-strong); }
 
-    .panel {
-      background: var(--paper); border: 1px solid var(--line);
-      padding: 18px; display: flex; flex-direction: column; gap: 14px;
-    }
+    .panel { background: var(--paper); border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    label {
-      display: block; font-family: "JetBrains Mono", monospace; font-size: 0.68rem;
-      text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 5px;
-    }
-    select {
+    label { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 5px; }
+    select, textarea {
       width: 100%; background: var(--paper-2); color: var(--ink);
-      border: 1px solid var(--line); padding: 10px 11px; font-size: 0.88rem;
-      font-family: inherit; outline: none;
+      border: 1px solid var(--line); padding: 9px 10px; font-size: 0.86rem; font-family: inherit; outline: none;
     }
-    select:focus { border-color: var(--brass); }
+    select:focus, textarea:focus { border-color: var(--brass); }
 
-    .meta-strip {
-      display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between;
-      align-items: center; padding-top: 4px; border-top: 1px solid var(--line);
-      font-size: 0.8rem; color: var(--muted);
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .seg button {
+      background: var(--paper-2); border: 1px solid var(--line); color: var(--muted);
+      padding: 9px 8px; font-size: 0.82rem; cursor: pointer; font-weight: 500;
     }
-    .song-note {
-      font-family: "Cormorant Garamond", serif; font-style: italic;
-      font-size: 1.05rem; color: var(--brass);
+    .seg button.active { background: var(--brass-soft); border-color: var(--brass); color: var(--brass); }
+
+    .cue {
+      font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.06rem;
+      color: var(--brass); border-top: 1px solid var(--line); padding-top: 8px;
     }
-    .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .toggle input { accent-color: var(--brass); }
 
     .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .slots.len-6 { grid-template-columns: repeat(3, 1fr); }
-    .slots.len-8 { grid-template-columns: repeat(4, 1fr); }
     .slot {
-      min-height: 68px; background: var(--paper-2); border: 1px solid var(--line);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 6px 4px; text-align: center;
+      min-height: 66px; background: var(--paper-2); border: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 4px;
     }
     .slot.active { border-color: var(--brass); background: var(--brass-soft); }
     .slot.ok { border-color: var(--ok); color: var(--ok); }
     .slot.err { border-color: var(--err); color: var(--err); }
-    .slot .rom { font-family: "Cormorant Garamond", serif; font-size: 1.35rem; font-weight: 600; }
-    .slot .sub { font-family: "JetBrains Mono", monospace; font-size: 0.65rem; color: var(--muted); }
+    .slot .rom { font-family: "Cormorant Garamond", serif; font-size: 1.32rem; font-weight: 600; }
+    .slot .sub { font-family: "JetBrains Mono", monospace; font-size: 0.64rem; color: var(--muted); }
 
     .actions { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; }
-    button.act {
-      border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
-      padding: 12px 10px; font-size: 0.84rem; font-weight: 500; cursor: pointer;
-    }
-    button.act.primary {
-      background: var(--brass); color: #14110d; border-color: var(--brass); font-weight: 600;
-    }
+    button.act { border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); padding: 11px 10px; font-size: 0.83rem; cursor: pointer; }
+    button.act.primary { background: var(--brass); color: #14110d; border-color: var(--brass); font-weight: 600; }
     button.act:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .status {
-      font-family: "JetBrains Mono", monospace; font-size: 0.76rem; color: var(--muted);
-      min-height: 18px; display: flex; justify-content: space-between; gap: 8px;
-    }
-    .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; }
-    .chord-key {
-      background: var(--paper-2); border: 1px solid var(--line); color: var(--ink);
-      padding: 12px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
-    }
+    .status { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+    .chord-key { background: var(--paper-2); border: 1px solid var(--line); color: var(--ink); padding: 11px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
     .chord-key:hover { border-color: var(--brass); }
-    .chord-key .r { font-family: "Cormorant Garamond", serif; font-size: 1.35rem; font-weight: 600; }
-    .chord-key .n { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; color: var(--muted); }
+    .chord-key .r { font-family: "Cormorant Garamond", serif; font-size: 1.3rem; font-weight: 600; }
+    .chord-key .n { font-family: "JetBrains Mono", monospace; font-size: 0.66rem; color: var(--muted); }
+    .meta-strip { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; font-size: 0.8rem; color: var(--muted); }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggle input { accent-color: var(--brass); }
   </style>
 </head>
 <body>
@@ -144,129 +98,145 @@
       </div>
       <div class="metrics">
         <div>STREAK <strong id="streak">0</strong> · SCORE <strong id="score">0/0</strong></div>
-        <div>REVIEW QUEUE <strong id="queueCount">0</strong></div>
+        <div>REVIEW <strong id="queueCount">0</strong> · POOL <strong id="poolCount">0</strong></div>
       </div>
     </header>
 
-    <div class="mode-switch" role="tablist">
-      <button class="mode-btn active" id="tabLevel" type="button">Progressive Levels</button>
-      <button class="mode-btn" id="tabSong" type="button">Vietnamese Songbook</button>
+    <div class="tabs">
+      <button class="tab active" id="tabTrain" type="button">Practice</button>
+      <button class="tab" id="tabConfig" type="button">Configure</button>
     </div>
 
-    <section class="panel" id="levelControls">
+    <!-- PRACTICE VIEW -->
+    <section id="viewTrain" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="panel">
+        <div class="actions">
+          <button class="act primary" id="newBtn" type="button">New Dictation</button>
+          <button class="act" id="replayBtn" type="button" disabled>Replay</button>
+          <button class="act" id="cadenceBtn" type="button" disabled>Cadence</button>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="status">
+          <span id="status">Chọn dòng nhạc & level trong Configure, rồi bấm New Dictation.</span>
+          <span id="audioState">Nylon: loading…</span>
+        </div>
+        <div class="cue" id="songCue">Bài tham chiếu: —</div>
+        <div class="grid-3">
+          <button class="act" id="undoBtn" type="button" disabled>Undo</button>
+          <button class="act" id="checkBtn" type="button" disabled>Verify</button>
+          <button class="act" id="reviewBtn" type="button" disabled>Drill Mistake</button>
+        </div>
+        <div class="meta-strip">
+          <label class="toggle"><input type="checkbox" id="melodyToggle" checked /> Melody bài hát</label>
+          <label class="toggle"><input type="checkbox" id="autoAdvance" /> Auto-review lỗi</label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <label>Harmonic Functions</label>
+        <div class="pad" id="pad"></div>
+      </div>
+    </section>
+
+    <!-- CONFIGURE VIEW -->
+    <section class="panel" id="viewConfig" style="display:none;">
+      <div>
+        <label>Curriculum Region / Dòng nhạc</label>
+        <div class="seg">
+          <button type="button" id="regionVN" class="active">Tiếng Việt (VN · 80s–Nay)</button>
+          <button type="button" id="regionEN">English (EN · 80s–Nay)</button>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div>
-          <label for="levelSelect">Curriculum Tier</label>
+          <label for="levelSelect">Curriculum Level</label>
           <select id="levelSelect">
-            <option value="1">I. I &amp; V (Foundations)</option>
-            <option value="2">II. I, IV, V (Cadential)</option>
-            <option value="3">III. I, IV, V, vi (Pop Axis)</option>
-            <option value="4">IV. Diatonic Major (I–vi)</option>
-            <option value="5">V. Natural Minor</option>
-            <option value="6">VI. First Inversions (6th)</option>
-            <option value="7">VII. Diatonic 7ths</option>
-            <option value="8">VIII. Borrowed &amp; V/V</option>
+            <option value="1">Level 1: I &amp; V</option>
+            <option value="2">Level 2: I, IV, V</option>
+            <option value="3">Level 3: I, IV, V, vi</option>
+            <option value="4">Level 4: Diatonic Major</option>
+            <option value="5">Level 5: Natural Minor</option>
+            <option value="6">Level 6: Inversions (6th)</option>
+            <option value="7">Level 7: Diatonic 7ths</option>
+            <option value="8">Level 8: Borrowed &amp; V/V</option>
           </select>
         </div>
         <div>
-          <label for="keySelect">Tonic Key</label>
-          <select id="keySelect">
-            <option value="0|major">C Major</option>
-            <option value="7|major">G Major</option>
-            <option value="2|major">D Major</option>
-            <option value="5|major">F Major</option>
-            <option value="-3|minor">A Minor</option>
-            <option value="4|minor">E Minor</option>
+          <label for="eraSelect">Thập niên (Era)</label>
+          <select id="eraSelect">
+            <option value="ALL">Tất cả (80s – 20s)</option>
+            <option value="80s">80s</option>
+            <option value="90s">90s</option>
+            <option value="00s">00s</option>
+            <option value="10s">10s</option>
+            <option value="20s">20s</option>
           </select>
         </div>
       </div>
+
       <div class="grid-2">
         <div>
-          <label for="barsSelect">Phrase Length</label>
-          <select id="barsSelect">
-            <option value="4">4 Bars</option>
-            <option value="6">6 Bars</option>
-            <option value="8">8 Bars</option>
-          </select>
-        </div>
-        <div>
-          <label for="styleSelect">Classical Articulation</label>
+          <label for="styleSelect">Articulation</label>
           <select id="styleSelect">
             <option value="arpeggio">P-I-M-A Arpeggio</option>
             <option value="rasgueado">Soft Strum + Bass</option>
             <option value="block">Block Chords</option>
           </select>
         </div>
-      </div>
-    </section>
-
-    <section class="panel" id="songControls" style="display:none;">
-      <div>
-        <label for="songSelect">Vietnamese Harmonic Study (V-Pop &amp; Ballad Tropes)</label>
-        <select id="songSelect"></select>
-      </div>
-      <div class="song-note" id="songHint"></div>
-    </section>
-
-    <section class="panel">
-      <div class="actions">
-        <button class="act primary" id="newBtn" type="button">New Dictation</button>
-        <button class="act" id="replayBtn" type="button" disabled>Replay</button>
-        <button class="act" id="cadenceBtn" type="button" disabled>Cadence</button>
-      </div>
-
-      <div class="slots" id="slots"></div>
-
-      <div class="status">
-        <span id="status">Select a tier or V-Pop study, then press New Dictation.</span>
-        <span id="audioState">Nylon: loading…</span>
-      </div>
-
-      <div class="grid-3">
-        <button class="act" id="undoBtn" type="button" disabled>Undo</button>
-        <button class="act" id="checkBtn" type="button" disabled>Verify</button>
-        <button class="act" id="reviewBtn" type="button" disabled>Drill Mistake</button>
+        <div>
+          <label for="songModeSelect">Nguồn câu hỏi</label>
+          <select id="songModeSelect">
+            <option value="song">Bài hát theo Level (Melody thật)</option>
+            <option value="random">Random 4-bar từ pool Level</option>
+          </select>
+        </div>
       </div>
 
       <div class="meta-strip">
-        <label class="toggle"><input type="checkbox" id="melodyToggle" checked /> Melody line</label>
-        <label class="toggle"><input type="checkbox" id="autoAdvance" /> Auto-review errors</label>
+        <span id="configSummary">Đang chọn: VN · Level 1</span>
+        <button class="act" id="resetRepoBtn" type="button">Reset kho bài mặc định</button>
       </div>
-    </section>
 
-    <section class="panel">
-      <label>Harmonic Functions</label>
-      <div class="pad" id="pad"></div>
+      <div>
+        <label for="jsonBox">Kho bài hát JSON (dán thêm bài từ hội thoại khác → Apply)</label>
+        <textarea id="jsonBox" rows="6" spellcheck="false"></textarea>
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="act primary" id="applyJsonBtn" type="button">Apply JSON vào máy</button>
+          <button class="act" id="copyJsonBtn" type="button">Copy JSON</button>
+        </div>
+      </div>
     </section>
   </div>
 
   <script>
+    const STORAGE_KEY = "conservatoire_repo_v1";
     const SOUNDFONT_BASE = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/";
     const SAMPLE_NOTES = ["C3","E3","G3","B3","C4","E4","G4","B4","D5","E5"];
 
-    // Semitone intervals from tonic (0)
     const CHORDS = {
-      I:     { intervals: [0, 4, 7],     bass: -12, name: "Maj" },
-      I6:    { intervals: [4, 7, 12],    bass: -8,  name: "1st inv" },
-      Imaj7: { intervals: [0, 4, 7, 11], bass: -12, name: "Maj7" },
-      ii:    { intervals: [2, 5, 9],     bass: -10, name: "Min" },
-      ii7:   { intervals: [2, 5, 9, 12], bass: -10, name: "m7" },
-      iii:   { intervals: [4, 7, 11],    bass: -8,  name: "Min" },
-      IV:    { intervals: [5, 9, 12],    bass: -7,  name: "Maj" },
-      IV6:   { intervals: [9, 12, 17],   bass: -3,  name: "1st inv" },
-      V:     { intervals: [7, 11, 14],   bass: -5,  name: "Maj" },
-      V6:    { intervals: [11, 14, 19],  bass: -1,  name: "1st inv" },
-      V7:    { intervals: [7, 11, 14, 17],bass: -5, name: "Dom7" },
-      "V/V": { intervals: [2, 6, 9, 12], bass: -10, name: "Sec Dom" },
-      bVI:   { intervals: [8, 12, 15],   bass: -4,  name: "Flat VI" },
-      bVII:  { intervals: [10, 14, 17],  bass: -2,  name: "Flat VII" },
-      vi:    { intervals: [9, 12, 16],   bass: -3,  name: "Min" },
-      vi7:   { intervals: [9, 12, 16, 19],bass: -3, name: "m7" },
-      i:     { intervals: [0, 3, 7],     bass: -12, name: "Min" },
-      iv:    { intervals: [5, 8, 12],    bass: -7,  name: "Min" },
-      v:     { intervals: [7, 10, 14],   bass: -5,  name: "Min" },
-      VI:    { intervals: [8, 12, 15],   bass: -4,  name: "Maj" },
-      VII:   { intervals: [10, 14, 17],  bass: -2,  name: "Maj" }
+      I:     { intervals: [0, 4, 7],      bass: -12, name: "Maj" },
+      I6:    { intervals: [4, 7, 12],     bass: -8,  name: "1st inv" },
+      Imaj7: { intervals: [0, 4, 7, 11],  bass: -12, name: "Maj7" },
+      ii:    { intervals: [2, 5, 9],      bass: -10, name: "Min" },
+      ii7:   { intervals: [2, 5, 9, 12],  bass: -10, name: "m7" },
+      iii:   { intervals: [4, 7, 11],     bass: -8,  name: "Min" },
+      III:   { intervals: [4, 7, 11],     bass: -8,  name: "Maj" },
+      IV:    { intervals: [5, 9, 12],     bass: -7,  name: "Maj" },
+      IV6:   { intervals: [9, 12, 17],    bass: -3,  name: "1st inv" },
+      V:     { intervals: [7, 11, 14],    bass: -5,  name: "Maj" },
+      V6:    { intervals: [11, 14, 19],   bass: -1,  name: "1st inv" },
+      V7:    { intervals: [7, 11, 14, 17], bass: -5, name: "Dom7" },
+      "V/V": { intervals: [2, 6, 9, 12],  bass: -10, name: "Sec Dom" },
+      bVI:   { intervals: [8, 12, 15],    bass: -4,  name: "bVI" },
+      bVII:  { intervals: [10, 14, 17],   bass: -2,  name: "bVII" },
+      vi:    { intervals: [9, 12, 16],    bass: -3,  name: "Min" },
+      vi7:   { intervals: [9, 12, 16, 19], bass: -3, name: "m7" },
+      i:     { intervals: [0, 3, 7],      bass: -12, name: "Min" },
+      iv:    { intervals: [5, 8, 12],     bass: -7,  name: "Min" },
+      v:     { intervals: [7, 10, 14],    bass: -5,  name: "Min" },
+      VI:    { intervals: [8, 12, 15],    bass: -4,  name: "Maj" },
+      VII:   { intervals: [10, 14, 17],   bass: -2,  name: "Maj" }
     };
 
     const LEVELS = {
@@ -280,124 +250,82 @@
       8: { pool: ["I", "V/V", "V7", "vi", "bVI", "bVII", "IV"], cadence: ["I", "IV", "V7", "I"] }
     };
 
-    // Harmonic tropes inspired by popular Vietnamese ballads & V-Pop (educational progressions)
-    const VN_SONGS = [
-      {
-        title: "V-Pop Ballad Axis (Tháng Tư… trope)",
-        key: "0|major",
-        hint: "Warm piano/guitar loop built on I – V – vi – IV.",
-        pool: ["I", "V", "vi", "IV"],
-        prog: ["I", "V", "vi", "IV"]
-      },
-      {
-        title: "Acoustic Indie Loop (Một Nhà trope)",
-        key: "7|major",
-        hint: "Gentle G-major fingerpicking with vi7 & IV color.",
-        pool: ["I", "vi7", "IV", "V"],
-        prog: ["I", "vi7", "IV", "V"]
-      },
-      {
-        title: "Autumn Nostalgia (Diễm Xưa minor color)",
-        key: "-3|minor",
-        hint: "Minor tonic resolving through iv, VI, and dominant V7.",
-        pool: ["i", "iv", "VI", "V7"],
-        prog: ["i", "iv", "VI", "V7"]
-      },
-      {
-        title: "Cinematic V-Pop Turnaround",
-        key: "0|major",
-        hint: "Uses secondary dominant V/V before V and vi.",
-        pool: ["I", "vi", "V/V", "V"],
-        prog: ["I", "vi", "V/V", "V"]
-      },
-      {
-        title: "Sunset Chromatic Drift",
-        key: "4|minor",
-        hint: "Borrowed bVI and bVII over E minor for wistful lift.",
-        pool: ["i", "bVI", "bVII", "i"],
-        prog: ["i", "bVI", "bVII", "i"]
-      }
-    ];
+    function loadRepo() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (_) {}
+      return window.CONSERVATOIRE_REPERTOIRE || { VN: [], EN: [] };
+    }
 
-    let mode = "level"; // "level" | "song"
+    let repo = loadRepo();
+    let region = "VN"; // "VN" | "EN"
     let sampler = null, fallbackSynth = null, samplerReady = false;
     let target = [], melody = [], guess = [], checked = false, playing = false;
-    let streak = 0, okCount = 0, totalCount = 0;
-    let reviewQueue = [];
-    let currentKeyMidi = 60, currentCadence = ["I", "IV", "V", "I"];
+    let streak = 0, okCount = 0, totalCount = 0, reviewQueue = [];
+    let currentKeyMidi = 60, currentCadence = ["I", "IV", "V", "I"], currentSongMeta = null;
 
     const $ = id => document.getElementById(id);
 
     async function initAudio() {
       await Tone.start();
       if (!fallbackSynth) {
-        fallbackSynth = new Tone.PolySynth(Tone.Synth, {
-          oscillator: { type: "triangle" },
-          envelope: { attack: 0.01, decay: 0.45, sustain: 0.12, release: 0.8 }
-        }).toDestination();
+        fallbackSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" } }).toDestination();
         fallbackSynth.volume.value = -10;
       }
       if (!sampler) {
         const urls = {};
         SAMPLE_NOTES.forEach(n => { urls[n] = `${n.replace("#", "s")}.mp3`; });
         sampler = new Tone.Sampler({
-          urls,
-          baseUrl: SOUNDFONT_BASE,
-          release: 1.4,
-          onload: () => {
-            samplerReady = true;
-            $("audioState").textContent = "Nylon: FluidR3 MP3";
-          },
-          onerror: () => {
-            samplerReady = false;
-            $("audioState").textContent = "Nylon: fallback synth";
-          }
+          urls, baseUrl: SOUNDFONT_BASE, release: 1.4,
+          onload: () => { samplerReady = true; $("audioState").textContent = "Nylon: FluidR3 MP3"; },
+          onerror: () => { samplerReady = false; $("audioState").textContent = "Nylon: fallback synth"; }
         }).toDestination();
       }
     }
 
     function playMidi(midi, time, dur = 0.9, vel = 0.8) {
       const note = Tone.Frequency(midi, "midi").toNote();
-      if (samplerReady && sampler) {
-        sampler.triggerAttackRelease(note, dur, time, vel);
-      } else if (fallbackSynth) {
-        fallbackSynth.triggerAttackRelease(note, dur, time);
-      }
+      if (samplerReady && sampler) sampler.triggerAttackRelease(note, dur, time, vel);
+      else if (fallbackSynth) fallbackSynth.triggerAttackRelease(note, dur, time);
     }
 
-    function activePool() {
-      if (mode === "song") return VN_SONGS[$("songSelect").value].pool;
-      return LEVELS[$("levelSelect").value].pool;
+    function filteredSongs() {
+      const lvl = Number($("levelSelect").value);
+      const era = $("eraSelect").value;
+      const list = (repo[region] || []).filter(s =>
+        Array.isArray(s.levels) && s.levels.includes(lvl) && (era === "ALL" || s.era === era)
+      );
+      if (list.length) return list;
+      return (repo[region] || []).filter(s => era === "ALL" || s.era === era);
     }
 
-    function renderSongSelect() {
-      const sel = $("songSelect");
-      sel.innerHTML = VN_SONGS.map((s, i) => `<option value="${i}">${s.title}</option>`).join("");
-      updateSongHint();
-    }
-
-    function updateSongHint() {
-      const s = VN_SONGS[$("songSelect").value];
-      $("songHint").textContent = s.hint;
+    function syncConfigUI() {
+      const lvl = Number($("levelSelect").value);
+      const era = $("eraSelect").value;
+      const pool = filteredSongs();
+      $("regionVN").classList.toggle("active", region === "VN");
+      $("regionEN").classList.toggle("active", region === "EN");
+      $("poolCount").textContent = pool.length;
+      $("configSummary").textContent = `Đang chọn: ${region} · Level ${lvl} · Era ${era} (${pool.length} bài)`;
+      $("jsonBox").value = JSON.stringify(repo, null, 2);
+      renderPad();
     }
 
     function renderPad() {
-      const pool = activePool();
+      const lvl = Number($("levelSelect").value);
+      const pool = LEVELS[lvl].pool;
       $("pad").innerHTML = pool.map(r =>
         `<button class="chord-key" type="button" data-r="${r}">
-          <span class="r">${r}</span>
-          <span class="n">${CHORDS[r]?.name || ""}</span>
+          <span class="r">${r}</span><span class="n">${CHORDS[r]?.name || ""}</span>
         </button>`
       ).join("");
-      document.querySelectorAll(".chord-key").forEach(btn => {
-        btn.onclick = () => pick(btn.dataset.r);
-      });
+      document.querySelectorAll(".chord-key").forEach(b => { b.onclick = () => pick(b.dataset.r); });
     }
 
     function renderSlots() {
-      const len = target.length || (mode === "song" ? 4 : Number($("barsSelect").value));
+      const len = target.length || 4;
       const box = $("slots");
-      box.className = `slots len-${len}`;
       box.innerHTML = "";
       for (let i = 0; i < len; i++) {
         const div = document.createElement("div");
@@ -417,67 +345,59 @@
     }
 
     function pick(rom) {
-      const len = target.length;
-      if (!len || checked || guess.length >= len) return;
+      if (!target.length || checked || guess.length >= target.length) return;
       guess.push(rom);
       renderSlots();
     }
 
-    function buildMelody(prog, rootMidi) {
-      return prog.map(rom => {
-        const def = CHORDS[rom] || CHORDS.I;
-        const pool = def.intervals.map(iv => rootMidi + 12 + iv);
-        return [0, 1, 2, 3].map(() => pool[Math.floor(Math.random() * pool.length)]);
-      });
-    }
-
     function setupRound(fromReview = false) {
+      const lvl = Number($("levelSelect").value);
+      const lvlCfg = LEVELS[lvl];
+
       if (fromReview && reviewQueue.length) {
         const item = reviewQueue.shift();
         currentKeyMidi = item.keyMidi;
         currentCadence = item.cadence;
         target = item.target;
         melody = item.melody;
+        currentSongMeta = item.meta;
         $("queueCount").textContent = reviewQueue.length;
-      } else if (mode === "song") {
-        const s = VN_SONGS[$("songSelect").value];
-        const [semi] = s.key.split("|").map(Number);
-        currentKeyMidi = 60 + semi;
-        currentCadence = s.key.endsWith("minor") ? ["i", "iv", "V7", "i"] : ["I", "IV", "V", "I"];
-        target = [...s.prog];
-        melody = buildMelody(target, currentKeyMidi);
       } else {
-        const lvl = LEVELS[$("levelSelect").value];
-        const [semi, kmode] = $("keySelect").value.split("|");
-        currentKeyMidi = 60 + Number(semi);
-        currentCadence = lvl.cadence;
-        const len = Number($("barsSelect").value);
-        const first = kmode === "minor" && lvl.pool.includes("i") ? "i" : (lvl.pool.includes("I") ? "I" : lvl.pool[0]);
-        target = [first];
-        for (let i = 1; i < len; i++) {
-          target.push(lvl.pool[Math.floor(Math.random() * lvl.pool.length)]);
+        const candidates = filteredSongs();
+        const song = candidates[Math.floor(Math.random() * candidates.length)];
+        if ($("songModeSelect").value === "song" && song) {
+          currentKeyMidi = song.keyMidi || 60;
+          currentCadence = song.mode === "minor" ? ["i", "iv", "V7", "i"] : ["I", "IV", "V", "I"];
+          target = [...song.prog];
+          melody = (song.melodyIntervals || target.map(() => [0, 4, 7, 4])).map(arr => arr.map(iv => currentKeyMidi + 12 + iv));
+          currentSongMeta = song;
+        } else {
+          currentKeyMidi = 60;
+          currentCadence = lvlCfg.cadence;
+          target = [lvlCfg.pool[0], ...Array.from({ length: 3 }, () => lvlCfg.pool[Math.floor(Math.random() * lvlCfg.pool.length)])];
+          melody = target.map(r => (CHORDS[r]?.intervals || [0,4,7]).map(iv => currentKeyMidi + 12 + iv));
+          currentSongMeta = null;
         }
-        melody = buildMelody(target, currentKeyMidi);
       }
+
       guess = [];
       checked = false;
+      $("songCue").textContent = currentSongMeta
+        ? `Bài tham chiếu (${region} · ${currentSongMeta.era}): ${currentSongMeta.title} — ${currentSongMeta.artist}`
+        : `Bài tham chiếu (${region}): Random pool Level ${lvl}`;
       $("replayBtn").disabled = false;
       $("cadenceBtn").disabled = false;
       $("reviewBtn").disabled = reviewQueue.length === 0;
       renderSlots();
     }
 
-    function playChordArticulation(rom, t, dur = 1.25) {
+    function playChordArticulation(rom, t, dur = 1.2) {
       const def = CHORDS[rom] || CHORDS.I;
-      const style = mode === "song" ? "arpeggio" : $("styleSelect").value;
-      playMidi(currentKeyMidi + def.bass, t, dur + 0.25, 0.85);
-      if (style === "arpeggio") {
-        def.intervals.forEach((iv, idx) => playMidi(currentKeyMidi + iv, t + idx * 0.14, dur, 0.68));
-      } else if (style === "rasgueado") {
-        def.intervals.forEach((iv, idx) => playMidi(currentKeyMidi + iv, t + idx * 0.045, dur, 0.72));
-      } else {
-        def.intervals.forEach(iv => playMidi(currentKeyMidi + iv, t, dur, 0.66));
-      }
+      const style = $("styleSelect").value;
+      playMidi(currentKeyMidi + def.bass, t, dur + 0.2, 0.85);
+      if (style === "arpeggio") def.intervals.forEach((iv, i) => playMidi(currentKeyMidi + iv, t + i * 0.13, dur, 0.68));
+      else if (style === "rasgueado") def.intervals.forEach((iv, i) => playMidi(currentKeyMidi + iv, t + i * 0.04, dur, 0.72));
+      else def.intervals.forEach(iv => playMidi(currentKeyMidi + iv, t, dur, 0.66));
     }
 
     async function playDictation(withCadence = true) {
@@ -486,102 +406,82 @@
       playing = true;
       const start = Tone.now() + 0.08;
       let t = start;
-
       if (withCadence) {
-        $("status").textContent = "Establishing tonic cadence…";
-        currentCadence.forEach(rom => {
-          playChordArticulation(rom, t, 0.55);
-          t += 0.62;
-        });
-        t += 0.45;
+        $("status").textContent = "Establishing key cadence…";
+        currentCadence.forEach(r => { playChordArticulation(r, t, 0.52); t += 0.58; });
+        t += 0.4;
       }
-
       const showMel = $("melodyToggle").checked;
-      $("status").textContent = showMel ? "Listening to nylon melody + harmony…" : "Listening to nylon harmony…";
-
-      target.forEach((rom, i) => {
-        playChordArticulation(rom, t, 1.32);
-        if (showMel) {
-          melody[i].forEach((m, b) => playMidi(m, t + b * 0.36, 0.34, 0.6));
-        }
-        t += 1.48;
+      $("status").textContent = showMel ? "Listening to melody + nylon guitar…" : "Listening to harmony…";
+      target.forEach((r, i) => {
+        playChordArticulation(r, t, 1.3);
+        if (showMel && melody[i]) melody[i].forEach((m, b) => playMidi(m, t + b * 0.35, 0.32, 0.6));
+        t += 1.45;
       });
-
-      setTimeout(() => {
-        playing = false;
-        if (!checked) $("status").textContent = "Enter the Roman numerals in order.";
-      }, (t - start) * 1000);
+      setTimeout(() => { playing = false; if (!checked) $("status").textContent = "Chọn hợp âm theo thứ tự."; }, (t - start) * 1000);
     }
 
     function verify() {
       if (!target.length || guess.length !== target.length || checked) return;
       checked = true;
       totalCount++;
-      const exact = target.every((r, i) => guess[i] === r);
-      if (exact) {
-        streak++;
-        okCount++;
-        $("status").textContent = "Accurate dictation.";
-      } else {
+      const ok = target.every((r, i) => guess[i] === r);
+      if (ok) { streak++; okCount++; $("status").textContent = "Chính xác!"; }
+      else {
         streak = 0;
-        reviewQueue.push({
-          keyMidi: currentKeyMidi,
-          cadence: [...currentCadence],
-          target: [...target],
-          melody: melody.map(m => [...m])
-        });
+        reviewQueue.push({ keyMidi: currentKeyMidi, cadence: [...currentCadence], target: [...target], melody: melody.map(m => [...m]), meta: currentSongMeta });
         $("queueCount").textContent = reviewQueue.length;
         $("reviewBtn").disabled = false;
-        $("status").textContent = `Key answer: ${target.join(" – ")}`;
-        if ($("autoAdvance").checked) {
-          setTimeout(() => { setupRound(true); playDictation(true); }, 1300);
-        }
+        $("status").textContent = `Đáp án: ${target.join(" – ")}`;
+        if ($("autoAdvance").checked) setTimeout(() => { setupRound(true); playDictation(true); }, 1300);
       }
       $("streak").textContent = streak;
       $("score").textContent = `${okCount}/${totalCount}`;
       renderSlots();
     }
 
-    $("tabLevel").onclick = () => {
-      mode = "level";
-      $("tabLevel").classList.add("active");
-      $("tabSong").classList.remove("active");
-      $("levelControls").style.display = "";
-      $("songControls").style.display = "none";
-      renderPad();
-      renderSlots();
-    };
-    $("tabSong").onclick = () => {
-      mode = "song";
-      $("tabSong").classList.add("active");
-      $("tabLevel").classList.remove("active");
-      $("levelControls").style.display = "none";
-      $("songControls").style.display = "";
-      updateSongHint();
-      renderPad();
-      renderSlots();
-    };
+    $("tabTrain").onclick = () => { $("tabTrain").classList.add("active"); $("tabConfig").classList.remove("active"); $("viewTrain").style.display = ""; $("viewConfig").style.display = "none"; };
+    $("tabConfig").onclick = () => { $("tabConfig").classList.add("active"); $("tabTrain").classList.remove("active"); $("viewConfig").style.display = ""; $("viewTrain").style.display = "none"; syncConfigUI(); };
 
-    $("levelSelect").onchange = () => { renderPad(); renderSlots(); };
-    $("barsSelect").onchange = () => { renderSlots(); };
-    $("songSelect").onchange = () => { updateSongHint(); renderPad(); renderSlots(); };
+    $("regionVN").onclick = () => { region = "VN"; syncConfigUI(); };
+    $("regionEN").onclick = () => { region = "EN"; syncConfigUI(); };
+    $("levelSelect").onchange = syncConfigUI;
+    $("eraSelect").onchange = syncConfigUI;
+
+    $("applyJsonBtn").onclick = () => {
+      try {
+        const parsed = JSON.parse($("jsonBox").value);
+        if (!parsed.VN || !parsed.EN) throw new Error("Thiếu mảng VN hoặc EN");
+        repo = parsed;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(repo));
+        syncConfigUI();
+        alert("Đã lưu kho bài hát mới vào máy!");
+      } catch (e) { alert("JSON chưa hợp lệ: " + e.message); }
+    };
+    $("copyJsonBtn").onclick = async () => {
+      await navigator.clipboard?.writeText($("jsonBox").value);
+      alert("Đã copy JSON!");
+    };
+    $("resetRepoBtn").onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      repo = window.CONSERVATOIRE_REPERTOIRE;
+      syncConfigUI();
+    };
 
     $("newBtn").onclick = async () => { setupRound(false); await playDictation(true); };
     $("replayBtn").onclick = () => playDictation(false);
     $("cadenceBtn").onclick = async () => {
       if (playing) return;
-      await initAudio();
-      playing = true;
+      await initAudio(); playing = true;
       let t = Tone.now() + 0.06;
-      currentCadence.forEach(rom => { playChordArticulation(rom, t, 0.55); t += 0.62; });
-      setTimeout(() => { playing = false; }, currentCadence.length * 640);
+      currentCadence.forEach(r => { playChordArticulation(r, t, 0.52); t += 0.58; });
+      setTimeout(() => { playing = false; }, currentCadence.length * 600);
     };
     $("undoBtn").onclick = () => { if (!checked && guess.length) { guess.pop(); renderSlots(); } };
     $("checkBtn").onclick = verify;
     $("reviewBtn").onclick = async () => { setupRound(true); await playDictation(true); };
 
-    renderSongSelect();
-    renderPad();
+    syncConfigUI();
     renderSlots();
   </script>
 </body>
