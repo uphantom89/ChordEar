@@ -1,27 +1,28 @@
-# Conservatoire
+# Conservatoire V2 · Melody-first Functional Ear Trainer
 
-A static progressive functional harmony ear trainer with major/minor Roman numeral pads, 8 levels, nylon/piano/synth options, local repertoire merging, mistake review, and an installable PWA shell.
+Static web app / installable PWA. No build step and no audio CDN dependency.
 
-## Deploy with GitHub Pages
-1. Create a public repository (for example `conservatoire`).
-2. Upload **all six files** into the repository root: `index.html`, `repertoire.js`, `manifest.webmanifest`, `sw.js`, `icon.svg`, `README.md`.
-3. In the **repository** choose **Settings → Pages → Build and deployment → Deploy from a branch → main / (root) → Save**. Do not use account-level **Settings → Pages → Verified domains**.
-4. Open `https://YOUR-USERNAME.github.io/conservatoire/`. On iPhone Safari use **Share → Add to Home Screen**.
+## Install on GitHub Pages
+1. Create a public GitHub repository, e.g. `conservatoire`.
+2. Upload all project files to the repository root.
+3. Go to **repository Settings → Pages → Build and deployment → Deploy from a branch → main → /(root)**. Do **not** use account Settings → Pages → Verified domains.
+4. Open `https://YOUR-USERNAME.github.io/conservatoire/` in iPhone Safari, tap Share → Add to Home Screen.
+5. On each release update `CACHE` in `sw.js`, commit changes, then refresh the app.
 
-## Repertoire updates
-- `repertoire.js` is the shipped baseline (`window.CONSERVATOIRE_REPERTOIRE`). Entries need `id`, `title`, `artist`, `era`, `mode`, `level`, `key`, exactly 4 `chords` and optional MIDI `melody`.
-- Configure → AI Prompt Builder generates a request with existing `id|title|artist|era` and the chord whitelist. Paste Delta (`add_VN`, `add_EN`) or Full (`version`, `VN`, `EN`) JSON into Apply / Merge JSON.
-- **Merge affects only localStorage on that browser.** It does not commit to GitHub. Use Copy JSON and manually replace the `window.CONSERVATOIRE_REPERTOIRE = ...;` object in `repertoire.js`, then commit/push to publish the new baseline. Existing browser localStorage takes precedence until cleared.
-- Remove duplicates uses IDs and normalized title+artist. Reset defaults resets settings, not the repertoire.
+## Practice
+- Tap **New phrase** to unlock Web Audio and play a tonic cadence followed by four bars of melody **simultaneously** with accompaniment.
+- Compare **Melody + Chords**, **Melody only**, **Chords only**. Each bar has four or more melody notes.
+- Answer four Roman numerals; the pad is synchronized with major/minor and level. Incorrect answers go to the review queue.
+- Configure VN/EN, decade, level, mode, source, tempo, instrument and accompaniment.
 
-## iOS Safari checklist
-- Start audio with a user tap; verify Replay after installing to Home Screen.
-- Test silent/mute switch and output volume with actual device. iOS audio policies vary.
-- Test nylon and piano sample loading on Wi-Fi; confirm synth fallback when sample requests fail.
-- Install as PWA and verify the shell opens offline. **Tone.js is loaded from CDN and samples are remote, so offline audio is not guaranteed.** For full offline audio, vendor Tone.js and audio samples into the repository and update paths/cache.
-- Change `conservatoire-v1` in `sw.js` when releasing a new shell to invalidate the cache.
+## Data
+- Baseline is `window.CONSERVATOIRE_REPERTOIRE` in `repertoire.js`. Every entry has `id`, `title`, `artist`, `era`, `mode`, `level`, `key`, `chords` (4 Roman labels) and `melody` (4 arrays of MIDI notes).
+- AI Prompt Builder generates an anti-duplicate prompt. Paste Delta `{"add_VN":[],"add_EN":[]}` or Full `{"version":2,"VN":[],"EN":[]}` into Apply / Merge JSON.
+- Import affects **localStorage only**, not the GitHub repository. To publish additions, use Copy JSON and manually update `repertoire.js` before committing. Existing localStorage overrides new baseline until Restore seed library is used.
+- The 10 bundled tracks are **original teaching studies** evoking decade styles, not verified transcriptions of commercial songs.
 
-## Limitations
-- Included tracks are **original style studies**, not verified chord transcriptions of named commercial songs. This avoids presenting unverified harmonies as facts or reproducing copyrighted melodies.
-- Mode/level choices at L1-L4 permit simplified minor drills. Higher-level extensions are deliberately broader.
-- The app is a standalone static prototype. Audio timing, sampler availability, and Safari behavior require physical-device verification.
+## Audio and limitations
+- Web Audio uses two synchronized scheduled voices. Melody is louder than harmony. Nylon and piano modes are **synthesized approximations**, not recorded samples. This avoids CDN failure and allows offline playback after caching.
+- iOS Safari audio requires user interaction. Test sound with hardware mute switch, Bluetooth/headphones, and Home Screen launch. Test offline by loading online first, closing/reopening the PWA in airplane mode.
+- `@import` Google Fonts is optional; fallback fonts are provided offline.
+- No actual device/browser listening test has been performed in this environment. See automated checks in `tests.js`.
