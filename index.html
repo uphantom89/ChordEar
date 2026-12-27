@@ -5,466 +5,583 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ChordEar" />
-  <title>ChordEar — Progressive Ear Trainer</title>
+  <meta name="apple-mobile-web-app-title" content="Conservatoire" />
+  <title>Conservatoire — Classical Guitar Ear Trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.5.86/Tone.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0284c7;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --border: #334155;
+      --bg: #12100e;
+      --paper: #191613;
+      --paper-2: #211d19;
+      --ink: #ebe4d8;
+      --muted: #9e9384;
+      --brass: #c8a96e;
+      --brass-soft: rgba(200, 169, 110, 0.14);
+      --line: rgba(235, 228, 216, 0.12);
+      --line-strong: rgba(200, 169, 110, 0.42);
+      --ok: #7ea384;
+      --err: #c77264;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
       min-height: 100vh;
-      padding: 16px;
-    }
-    .app {
-      width: 100%;
-      max-width: 480px;
+      background:
+        radial-gradient(900px 520px at 50% -10%, rgba(200, 169, 110, 0.08), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+      padding: 20px 16px 48px;
       display: flex;
-      flex-direction: column;
-      gap: 14px;
+      justify-content: center;
     }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 2px;
+    .wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+    .masthead {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line);
     }
-    h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.02em; }
-    .score-badge {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--accent);
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace; font-size: 0.68rem;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass);
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+    h1 {
+      margin: 4px 0 0; font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 600; font-size: 2rem; line-height: 1; letter-spacing: 0.01em;
     }
+    .metrics {
+      text-align: right; font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem; color: var(--muted); line-height: 1.45;
+    }
+    .metrics strong { color: var(--ink); font-weight: 600; }
+
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 2px; padding: 3px;
+    }
+    .mode-btn {
+      background: transparent; border: 0; color: var(--muted); padding: 9px 10px;
+      font-size: 0.82rem; font-weight: 500; cursor: pointer; letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .mode-btn.active { background: var(--brass-soft); color: var(--brass); border: 1px solid var(--line-strong); }
+
+    .panel {
+      background: var(--paper); border: 1px solid var(--line);
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 500;
+      display: block; font-family: "JetBrains Mono", monospace; font-size: 0.68rem;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 5px;
     }
     select {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      outline: none;
+      width: 100%; background: var(--paper-2); color: var(--ink);
+      border: 1px solid var(--line); padding: 10px 11px; font-size: 0.88rem;
+      font-family: inherit; outline: none;
     }
-    .slots {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 10px;
+    select:focus { border-color: var(--brass); }
+
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between;
+      align-items: center; padding-top: 4px; border-top: 1px solid var(--line);
+      font-size: 0.8rem; color: var(--muted);
     }
+    .song-note {
+      font-family: "Cormorant Garamond", serif; font-style: italic;
+      font-size: 1.05rem; color: var(--brass);
+    }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggle input { accent-color: var(--brass); }
+
+    .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .slots.len-6 { grid-template-columns: repeat(3, 1fr); }
+    .slots.len-8 { grid-template-columns: repeat(4, 1fr); }
     .slot {
-      background: var(--bg);
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      height: 62px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 1.1rem;
-      transition: all 0.2s;
+      min-height: 68px; background: var(--paper-2); border: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px 4px; text-align: center;
     }
-    .slot.active {
-      border-color: var(--accent);
-      border-style: solid;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    .slot.active { border-color: var(--brass); background: var(--brass-soft); }
+    .slot.ok { border-color: var(--ok); color: var(--ok); }
+    .slot.err { border-color: var(--err); color: var(--err); }
+    .slot .rom { font-family: "Cormorant Garamond", serif; font-size: 1.35rem; font-weight: 600; }
+    .slot .sub { font-family: "JetBrains Mono", monospace; font-size: 0.65rem; color: var(--muted); }
+
+    .actions { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; }
+    button.act {
+      border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
+      padding: 12px 10px; font-size: 0.84rem; font-weight: 500; cursor: pointer;
     }
-    .slot.correct {
-      border-color: var(--success);
-      border-style: solid;
-      background: rgba(34, 197, 94, 0.15);
-      color: var(--success);
+    button.act.primary {
+      background: var(--brass); color: #14110d; border-color: var(--brass); font-weight: 600;
     }
-    .slot.wrong {
-      border-color: var(--danger);
-      border-style: solid;
-      background: rgba(239, 68, 68, 0.15);
-      color: var(--danger);
-    }
-    .slot small {
-      font-size: 0.7rem;
-      font-weight: 500;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.08s, opacity 0.2s;
-    }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--accent);
-      color: #082f49;
-      grid-column: span 2;
-      font-size: 1rem;
-    }
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
-      font-size: 0.85rem;
-    }
-    .btn-outline {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 0.85rem;
-    }
-    .chord-pad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-    .chord-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 16px 8px;
-      font-size: 1.15rem;
-      font-weight: 700;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .chord-btn span {
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-weight: 400;
-      margin-top: 4px;
-    }
-    .chord-btn:hover { border-color: var(--accent); }
+    button.act:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .status {
-      text-align: center;
-      font-size: 0.9rem;
-      color: var(--muted);
-      min-height: 22px;
+      font-family: "JetBrains Mono", monospace; font-size: 0.76rem; color: var(--muted);
+      min-height: 18px; display: flex; justify-content: space-between; gap: 8px;
     }
-    .row-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
+    .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; }
+    .chord-key {
+      background: var(--paper-2); border: 1px solid var(--line); color: var(--ink);
+      padding: 12px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
     }
-    .row-actions button { flex: 1; }
+    .chord-key:hover { border-color: var(--brass); }
+    .chord-key .r { font-family: "Cormorant Garamond", serif; font-size: 1.35rem; font-weight: 600; }
+    .chord-key .n { font-family: "JetBrains Mono", monospace; font-size: 0.68rem; color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <h1>🎵 ChordEar</h1>
-      <div class="score-badge">Streak: <span id="streak">0</span> | <span id="score">0/0</span></div>
+  <div class="wrap">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">Nylon Guitar · Functional Dictation</div>
+        <h1>Conservatoire</h1>
+      </div>
+      <div class="metrics">
+        <div>STREAK <strong id="streak">0</strong> · SCORE <strong id="score">0/0</strong></div>
+        <div>REVIEW QUEUE <strong id="queueCount">0</strong></div>
+      </div>
     </header>
 
-    <div class="card">
-      <label for="levelSelect">Progressive Level (Simple → Hard)</label>
-      <select id="levelSelect">
-        <option value="1">Level 1: I & V (2 Chords - Major)</option>
-        <option value="2">Level 2: I, IV, V (Core 3 Chords - Major)</option>
-        <option value="3">Level 3: I, IV, V, vi (Pop Progressions)</option>
-        <option value="4">Level 4: Full Diatonic Major (I–vi, ii, iii)</option>
-        <option value="5">Level 5: Natural Minor (i, iv, v, VI, VII)</option>
-      </select>
-      <div style="margin-top: 10px; display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:var(--muted);">
-        <span>Key: <strong id="keyLabel" style="color:var(--text);">C Major</strong></span>
-        <label style="margin:0; display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="melodyToggle" checked /> Melody + Chords
-        </label>
-      </div>
+    <div class="mode-switch" role="tablist">
+      <button class="mode-btn active" id="tabLevel" type="button">Progressive Levels</button>
+      <button class="mode-btn" id="tabSong" type="button">Vietnamese Songbook</button>
     </div>
 
-    <div class="card">
-      <div class="controls">
-        <button class="btn-primary" id="newBtn">▶ New Round (Cadence + Progression)</button>
-        <button class="btn-secondary" id="replayBtn" disabled>↻ Replay</button>
-        <button class="btn-outline" id="cadenceBtn" disabled>♩ Play Cadence</button>
+    <section class="panel" id="levelControls">
+      <div class="grid-2">
+        <div>
+          <label for="levelSelect">Curriculum Tier</label>
+          <select id="levelSelect">
+            <option value="1">I. I &amp; V (Foundations)</option>
+            <option value="2">II. I, IV, V (Cadential)</option>
+            <option value="3">III. I, IV, V, vi (Pop Axis)</option>
+            <option value="4">IV. Diatonic Major (I–vi)</option>
+            <option value="5">V. Natural Minor</option>
+            <option value="6">VI. First Inversions (6th)</option>
+            <option value="7">VII. Diatonic 7ths</option>
+            <option value="8">VIII. Borrowed &amp; V/V</option>
+          </select>
+        </div>
+        <div>
+          <label for="keySelect">Tonic Key</label>
+          <select id="keySelect">
+            <option value="0|major">C Major</option>
+            <option value="7|major">G Major</option>
+            <option value="2|major">D Major</option>
+            <option value="5|major">F Major</option>
+            <option value="-3|minor">A Minor</option>
+            <option value="4|minor">E Minor</option>
+          </select>
+        </div>
       </div>
+      <div class="grid-2">
+        <div>
+          <label for="barsSelect">Phrase Length</label>
+          <select id="barsSelect">
+            <option value="4">4 Bars</option>
+            <option value="6">6 Bars</option>
+            <option value="8">8 Bars</option>
+          </select>
+        </div>
+        <div>
+          <label for="styleSelect">Classical Articulation</label>
+          <select id="styleSelect">
+            <option value="arpeggio">P-I-M-A Arpeggio</option>
+            <option value="rasgueado">Soft Strum + Bass</option>
+            <option value="block">Block Chords</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="songControls" style="display:none;">
+      <div>
+        <label for="songSelect">Vietnamese Harmonic Study (V-Pop &amp; Ballad Tropes)</label>
+        <select id="songSelect"></select>
+      </div>
+      <div class="song-note" id="songHint"></div>
+    </section>
+
+    <section class="panel">
+      <div class="actions">
+        <button class="act primary" id="newBtn" type="button">New Dictation</button>
+        <button class="act" id="replayBtn" type="button" disabled>Replay</button>
+        <button class="act" id="cadenceBtn" type="button" disabled>Cadence</button>
+      </div>
+
       <div class="slots" id="slots"></div>
-      <div class="status" id="status">Tap "New Round" to start listening</div>
-      <div class="row-actions">
-        <button class="btn-outline" id="backspaceBtn" disabled>⌫ Undo</button>
-        <button class="btn-secondary" id="checkBtn" disabled>Check Answer</button>
-      </div>
-    </div>
 
-    <div class="card">
-      <label>Select the 4 chords in order:</label>
-      <div class="chord-pad" id="chordPad"></div>
-    </div>
+      <div class="status">
+        <span id="status">Select a tier or V-Pop study, then press New Dictation.</span>
+        <span id="audioState">Nylon: loading…</span>
+      </div>
+
+      <div class="grid-3">
+        <button class="act" id="undoBtn" type="button" disabled>Undo</button>
+        <button class="act" id="checkBtn" type="button" disabled>Verify</button>
+        <button class="act" id="reviewBtn" type="button" disabled>Drill Mistake</button>
+      </div>
+
+      <div class="meta-strip">
+        <label class="toggle"><input type="checkbox" id="melodyToggle" checked /> Melody line</label>
+        <label class="toggle"><input type="checkbox" id="autoAdvance" /> Auto-review errors</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <label>Harmonic Functions</label>
+      <div class="pad" id="pad"></div>
+    </section>
   </div>
 
   <script>
+    const SOUNDFONT_BASE = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/";
+    const SAMPLE_NOTES = ["C3","E3","G3","B3","C4","E4","G4","B4","D5","E5"];
+
+    // Semitone intervals from tonic (0)
+    const CHORDS = {
+      I:     { intervals: [0, 4, 7],     bass: -12, name: "Maj" },
+      I6:    { intervals: [4, 7, 12],    bass: -8,  name: "1st inv" },
+      Imaj7: { intervals: [0, 4, 7, 11], bass: -12, name: "Maj7" },
+      ii:    { intervals: [2, 5, 9],     bass: -10, name: "Min" },
+      ii7:   { intervals: [2, 5, 9, 12], bass: -10, name: "m7" },
+      iii:   { intervals: [4, 7, 11],    bass: -8,  name: "Min" },
+      IV:    { intervals: [5, 9, 12],    bass: -7,  name: "Maj" },
+      IV6:   { intervals: [9, 12, 17],   bass: -3,  name: "1st inv" },
+      V:     { intervals: [7, 11, 14],   bass: -5,  name: "Maj" },
+      V6:    { intervals: [11, 14, 19],  bass: -1,  name: "1st inv" },
+      V7:    { intervals: [7, 11, 14, 17],bass: -5, name: "Dom7" },
+      "V/V": { intervals: [2, 6, 9, 12], bass: -10, name: "Sec Dom" },
+      bVI:   { intervals: [8, 12, 15],   bass: -4,  name: "Flat VI" },
+      bVII:  { intervals: [10, 14, 17],  bass: -2,  name: "Flat VII" },
+      vi:    { intervals: [9, 12, 16],   bass: -3,  name: "Min" },
+      vi7:   { intervals: [9, 12, 16, 19],bass: -3, name: "m7" },
+      i:     { intervals: [0, 3, 7],     bass: -12, name: "Min" },
+      iv:    { intervals: [5, 8, 12],    bass: -7,  name: "Min" },
+      v:     { intervals: [7, 10, 14],   bass: -5,  name: "Min" },
+      VI:    { intervals: [8, 12, 15],   bass: -4,  name: "Maj" },
+      VII:   { intervals: [10, 14, 17],  bass: -2,  name: "Maj" }
+    };
+
     const LEVELS = {
-      1: { key: "C Major", mode: "major", root: 0, pool: ["I", "V"], cadence: ["I", "IV", "V", "I"] },
-      2: { key: "C Major", mode: "major", root: 0, pool: ["I", "IV", "V"], cadence: ["I", "IV", "V", "I"] },
-      3: { key: "C Major", mode: "major", root: 0, pool: ["I", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
-      4: { key: "C Major", mode: "major", root: 0, pool: ["I", "ii", "iii", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
-      5: { key: "A Minor", mode: "minor", root: -3, pool: ["i", "iv", "v", "VI", "VII"], cadence: ["i", "iv", "v", "i"] }
+      1: { pool: ["I", "V"], cadence: ["I", "V", "I"] },
+      2: { pool: ["I", "IV", "V"], cadence: ["I", "IV", "V", "I"] },
+      3: { pool: ["I", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
+      4: { pool: ["I", "ii", "iii", "IV", "V", "vi"], cadence: ["I", "IV", "V", "I"] },
+      5: { pool: ["i", "iv", "v", "VI", "VII"], cadence: ["i", "iv", "v", "i"] },
+      6: { pool: ["I", "I6", "IV", "IV6", "V", "V6", "vi"], cadence: ["I", "IV6", "V", "I"] },
+      7: { pool: ["Imaj7", "ii7", "IV", "V7", "vi7"], cadence: ["Imaj7", "ii7", "V7", "Imaj7"] },
+      8: { pool: ["I", "V/V", "V7", "vi", "bVI", "bVII", "IV"], cadence: ["I", "IV", "V7", "I"] }
     };
 
-    const CHORD_DEFS = {
-      // Major scale degrees relative to C4 (MIDI 60)
-      I:   { notes: [60, 64, 67], bass: 48, label: "C" },
-      ii:  { notes: [62, 65, 69], bass: 50, label: "Dm" },
-      iii: { notes: [64, 67, 71], bass: 52, label: "Em" },
-      IV:  { notes: [65, 69, 72], bass: 53, label: "F" },
-      V:   { notes: [67, 71, 74], bass: 55, label: "G" },
-      vi:  { notes: [69, 72, 76], bass: 57, label: "Am" },
-      // Natural minor degrees relative to A3 (MIDI 57)
-      i:   { notes: [57, 60, 64], bass: 45, label: "Am" },
-      iv:  { notes: [62, 65, 69], bass: 50, label: "Dm" },
-      v:   { notes: [64, 67, 71], bass: 52, label: "Em" },
-      VI:  { notes: [65, 69, 72], bass: 53, label: "F" },
-      VII: { notes: [67, 71, 74], bass: 55, label: "G" }
-    };
+    // Harmonic tropes inspired by popular Vietnamese ballads & V-Pop (educational progressions)
+    const VN_SONGS = [
+      {
+        title: "V-Pop Ballad Axis (Tháng Tư… trope)",
+        key: "0|major",
+        hint: "Warm piano/guitar loop built on I – V – vi – IV.",
+        pool: ["I", "V", "vi", "IV"],
+        prog: ["I", "V", "vi", "IV"]
+      },
+      {
+        title: "Acoustic Indie Loop (Một Nhà trope)",
+        key: "7|major",
+        hint: "Gentle G-major fingerpicking with vi7 & IV color.",
+        pool: ["I", "vi7", "IV", "V"],
+        prog: ["I", "vi7", "IV", "V"]
+      },
+      {
+        title: "Autumn Nostalgia (Diễm Xưa minor color)",
+        key: "-3|minor",
+        hint: "Minor tonic resolving through iv, VI, and dominant V7.",
+        pool: ["i", "iv", "VI", "V7"],
+        prog: ["i", "iv", "VI", "V7"]
+      },
+      {
+        title: "Cinematic V-Pop Turnaround",
+        key: "0|major",
+        hint: "Uses secondary dominant V/V before V and vi.",
+        pool: ["I", "vi", "V/V", "V"],
+        prog: ["I", "vi", "V/V", "V"]
+      },
+      {
+        title: "Sunset Chromatic Drift",
+        key: "4|minor",
+        hint: "Borrowed bVI and bVII over E minor for wistful lift.",
+        pool: ["i", "bVI", "bVII", "i"],
+        prog: ["i", "bVI", "bVII", "i"]
+      }
+    ];
 
-    let chordSynth, melodySynth, bassSynth;
-    let currentProgression = [];
-    let currentMelody = [];
-    let userGuess = [];
-    let totalRounds = 0, correctRounds = 0, streak = 0;
-    let isPlaying = false;
-    let isChecked = false;
+    let mode = "level"; // "level" | "song"
+    let sampler = null, fallbackSynth = null, samplerReady = false;
+    let target = [], melody = [], guess = [], checked = false, playing = false;
+    let streak = 0, okCount = 0, totalCount = 0;
+    let reviewQueue = [];
+    let currentKeyMidi = 60, currentCadence = ["I", "IV", "V", "I"];
 
     const $ = id => document.getElementById(id);
 
     async function initAudio() {
       await Tone.start();
-      if (!chordSynth) {
-        chordSynth = new Tone.PolySynth(Tone.Synth, {
+      if (!fallbackSynth) {
+        fallbackSynth = new Tone.PolySynth(Tone.Synth, {
           oscillator: { type: "triangle" },
-          envelope: { attack: 0.04, decay: 0.3, sustain: 0.5, release: 0.9 }
+          envelope: { attack: 0.01, decay: 0.45, sustain: 0.12, release: 0.8 }
         }).toDestination();
-        chordSynth.volume.value = -10;
-
-        melodySynth = new Tone.Synth({
-          oscillator: { type: "sine" },
-          envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.4 }
+        fallbackSynth.volume.value = -10;
+      }
+      if (!sampler) {
+        const urls = {};
+        SAMPLE_NOTES.forEach(n => { urls[n] = `${n.replace("#", "s")}.mp3`; });
+        sampler = new Tone.Sampler({
+          urls,
+          baseUrl: SOUNDFONT_BASE,
+          release: 1.4,
+          onload: () => {
+            samplerReady = true;
+            $("audioState").textContent = "Nylon: FluidR3 MP3";
+          },
+          onerror: () => {
+            samplerReady = false;
+            $("audioState").textContent = "Nylon: fallback synth";
+          }
         }).toDestination();
-        melodySynth.volume.value = -4;
-
-        bassSynth = new Tone.Synth({
-          oscillator: { type: "triangle" },
-          envelope: { attack: 0.03, decay: 0.2, sustain: 0.6, release: 0.5 }
-        }).toDestination();
-        bassSynth.volume.value = -6;
       }
     }
 
-    function midiToFreq(m) {
-      return Tone.Frequency(m, "midi").toFrequency();
+    function playMidi(midi, time, dur = 0.9, vel = 0.8) {
+      const note = Tone.Frequency(midi, "midi").toNote();
+      if (samplerReady && sampler) {
+        sampler.triggerAttackRelease(note, dur, time, vel);
+      } else if (fallbackSynth) {
+        fallbackSynth.triggerAttackRelease(note, dur, time);
+      }
     }
 
-    function getLevel() {
-      return LEVELS[$("levelSelect").value];
+    function activePool() {
+      if (mode === "song") return VN_SONGS[$("songSelect").value].pool;
+      return LEVELS[$("levelSelect").value].pool;
     }
 
-    function renderChordPad() {
-      const lvl = getLevel();
-      $("keyLabel").textContent = lvl.key;
-      const pad = $("chordPad");
-      pad.innerHTML = "";
-      lvl.pool.forEach(rom => {
-        const btn = document.createElement("button");
-        btn.className = "chord-btn";
-        btn.innerHTML = `${rom}<span>${CHORD_DEFS[rom].label}</span>`;
-        btn.onclick = () => pickChord(rom);
-        pad.appendChild(btn);
+    function renderSongSelect() {
+      const sel = $("songSelect");
+      sel.innerHTML = VN_SONGS.map((s, i) => `<option value="${i}">${s.title}</option>`).join("");
+      updateSongHint();
+    }
+
+    function updateSongHint() {
+      const s = VN_SONGS[$("songSelect").value];
+      $("songHint").textContent = s.hint;
+    }
+
+    function renderPad() {
+      const pool = activePool();
+      $("pad").innerHTML = pool.map(r =>
+        `<button class="chord-key" type="button" data-r="${r}">
+          <span class="r">${r}</span>
+          <span class="n">${CHORDS[r]?.name || ""}</span>
+        </button>`
+      ).join("");
+      document.querySelectorAll(".chord-key").forEach(btn => {
+        btn.onclick = () => pick(btn.dataset.r);
       });
     }
 
     function renderSlots() {
-      const slots = $("slots");
-      slots.innerHTML = "";
-      for (let i = 0; i < 4; i++) {
+      const len = target.length || (mode === "song" ? 4 : Number($("barsSelect").value));
+      const box = $("slots");
+      box.className = `slots len-${len}`;
+      box.innerHTML = "";
+      for (let i = 0; i < len; i++) {
         const div = document.createElement("div");
         div.className = "slot";
-        if (i === userGuess.length && !isChecked && currentProgression.length) {
-          div.classList.add("active");
-        }
-        if (isChecked) {
-          const ok = userGuess[i] === currentProgression[i];
-          div.classList.add(ok ? "correct" : "wrong");
-          div.innerHTML = `${userGuess[i] || "?"}${ok ? "" : `<small>ans: ${currentProgression[i]}</small>`}`;
+        if (!checked && target.length && i === guess.length) div.classList.add("active");
+        if (checked) {
+          const good = guess[i] === target[i];
+          div.classList.add(good ? "ok" : "err");
+          div.innerHTML = `<span class="rom">${guess[i] || "—"}</span><span class="sub">${good ? "✓" : target[i]}</span>`;
         } else {
-          div.textContent = userGuess[i] || "";
+          div.innerHTML = `<span class="rom">${guess[i] || "·"}</span><span class="sub">bar ${i + 1}</span>`;
         }
-        slots.appendChild(div);
+        box.appendChild(div);
       }
-      $("backspaceBtn").disabled = userGuess.length === 0 || isChecked;
-      $("checkBtn").disabled = userGuess.length !== 4 || isChecked;
+      $("undoBtn").disabled = !guess.length || checked;
+      $("checkBtn").disabled = guess.length !== len || checked;
     }
 
-    function pickChord(rom) {
-      if (!currentProgression.length || isChecked || userGuess.length >= 4) return;
-      userGuess.push(rom);
+    function pick(rom) {
+      const len = target.length;
+      if (!len || checked || guess.length >= len) return;
+      guess.push(rom);
       renderSlots();
     }
 
-    function generateProgression() {
-      const lvl = getLevel();
-      const first = lvl.mode === "major" ? "I" : "i";
-      const prog = [first];
-      for (let i = 1; i < 4; i++) {
-        const pick = lvl.pool[Math.floor(Math.random() * lvl.pool.length)];
-        prog.push(pick);
-      }
-      currentProgression = prog;
-      // Generate a 4-note-per-bar melody using chord tones + octave above
-      currentMelody = prog.map(rom => {
-        const chordNotes = CHORD_DEFS[rom].notes.map(n => n + 12);
-        return [0, 1, 2, 3].map(() => chordNotes[Math.floor(Math.random() * chordNotes.length)]);
+    function buildMelody(prog, rootMidi) {
+      return prog.map(rom => {
+        const def = CHORDS[rom] || CHORDS.I;
+        const pool = def.intervals.map(iv => rootMidi + 12 + iv);
+        return [0, 1, 2, 3].map(() => pool[Math.floor(Math.random() * pool.length)]);
       });
-      userGuess = [];
-      isChecked = false;
+    }
+
+    function setupRound(fromReview = false) {
+      if (fromReview && reviewQueue.length) {
+        const item = reviewQueue.shift();
+        currentKeyMidi = item.keyMidi;
+        currentCadence = item.cadence;
+        target = item.target;
+        melody = item.melody;
+        $("queueCount").textContent = reviewQueue.length;
+      } else if (mode === "song") {
+        const s = VN_SONGS[$("songSelect").value];
+        const [semi] = s.key.split("|").map(Number);
+        currentKeyMidi = 60 + semi;
+        currentCadence = s.key.endsWith("minor") ? ["i", "iv", "V7", "i"] : ["I", "IV", "V", "I"];
+        target = [...s.prog];
+        melody = buildMelody(target, currentKeyMidi);
+      } else {
+        const lvl = LEVELS[$("levelSelect").value];
+        const [semi, kmode] = $("keySelect").value.split("|");
+        currentKeyMidi = 60 + Number(semi);
+        currentCadence = lvl.cadence;
+        const len = Number($("barsSelect").value);
+        const first = kmode === "minor" && lvl.pool.includes("i") ? "i" : (lvl.pool.includes("I") ? "I" : lvl.pool[0]);
+        target = [first];
+        for (let i = 1; i < len; i++) {
+          target.push(lvl.pool[Math.floor(Math.random() * lvl.pool.length)]);
+        }
+        melody = buildMelody(target, currentKeyMidi);
+      }
+      guess = [];
+      checked = false;
+      $("replayBtn").disabled = false;
+      $("cadenceBtn").disabled = false;
+      $("reviewBtn").disabled = reviewQueue.length === 0;
       renderSlots();
     }
 
-    function playChordAt(rom, time, duration = 0.85) {
-      const def = CHORD_DEFS[rom];
-      chordSynth.triggerAttackRelease(def.notes.map(midiToFreq), duration, time);
-      bassSynth.triggerAttackRelease(midiToFreq(def.bass), duration, time);
+    function playChordArticulation(rom, t, dur = 1.25) {
+      const def = CHORDS[rom] || CHORDS.I;
+      const style = mode === "song" ? "arpeggio" : $("styleSelect").value;
+      playMidi(currentKeyMidi + def.bass, t, dur + 0.25, 0.85);
+      if (style === "arpeggio") {
+        def.intervals.forEach((iv, idx) => playMidi(currentKeyMidi + iv, t + idx * 0.14, dur, 0.68));
+      } else if (style === "rasgueado") {
+        def.intervals.forEach((iv, idx) => playMidi(currentKeyMidi + iv, t + idx * 0.045, dur, 0.72));
+      } else {
+        def.intervals.forEach(iv => playMidi(currentKeyMidi + iv, t, dur, 0.66));
+      }
     }
 
-    async function playSequence(withCadence = true) {
-      if (isPlaying) return;
+    async function playDictation(withCadence = true) {
+      if (playing || !target.length) return;
       await initAudio();
-      isPlaying = true;
-      const now = Tone.now() + 0.08;
-      let t = now;
+      playing = true;
+      const start = Tone.now() + 0.08;
+      let t = start;
 
       if (withCadence) {
-        $("status").textContent = "Listening to cadence (establishing key)...";
-        const cad = getLevel().cadence;
-        cad.forEach(rom => {
-          playChordAt(rom, t, 0.52);
-          t += 0.58;
+        $("status").textContent = "Establishing tonic cadence…";
+        currentCadence.forEach(rom => {
+          playChordArticulation(rom, t, 0.55);
+          t += 0.62;
         });
         t += 0.45;
       }
 
-      const showMelody = $("melodyToggle").checked;
-      setTimeout(() => {
-        $("status").textContent = showMelody ? "Listening to melody + chords..." : "Listening to chords...";
-      }, withCadence ? 2400 : 50);
+      const showMel = $("melodyToggle").checked;
+      $("status").textContent = showMel ? "Listening to nylon melody + harmony…" : "Listening to nylon harmony…";
 
-      currentProgression.forEach((rom, barIdx) => {
-        playChordAt(rom, t, 1.35);
-        if (showMelody) {
-          currentMelody[barIdx].forEach((mNote, beat) => {
-            melodySynth.triggerAttackRelease(midiToFreq(mNote), 0.28, t + beat * 0.36);
-          });
+      target.forEach((rom, i) => {
+        playChordArticulation(rom, t, 1.32);
+        if (showMel) {
+          melody[i].forEach((m, b) => playMidi(m, t + b * 0.36, 0.34, 0.6));
         }
         t += 1.48;
       });
 
       setTimeout(() => {
-        isPlaying = false;
-        if (!isChecked) $("status").textContent = "Tap the 4 chords you heard!";
-      }, (t - now) * 1000);
+        playing = false;
+        if (!checked) $("status").textContent = "Enter the Roman numerals in order.";
+      }, (t - start) * 1000);
     }
 
-    function checkAnswer() {
-      if (userGuess.length !== 4 || isChecked) return;
-      isChecked = true;
-      totalRounds++;
-      const allRight = userGuess.every((g, i) => g === currentProgression[i]);
-      if (allRight) {
-        correctRounds++;
+    function verify() {
+      if (!target.length || guess.length !== target.length || checked) return;
+      checked = true;
+      totalCount++;
+      const exact = target.every((r, i) => guess[i] === r);
+      if (exact) {
         streak++;
-        $("status").textContent = "Spot on! Tap 'New Round' to keep going.";
+        okCount++;
+        $("status").textContent = "Accurate dictation.";
       } else {
         streak = 0;
-        $("status").textContent = `Answer: ${currentProgression.join(" – ")}`;
+        reviewQueue.push({
+          keyMidi: currentKeyMidi,
+          cadence: [...currentCadence],
+          target: [...target],
+          melody: melody.map(m => [...m])
+        });
+        $("queueCount").textContent = reviewQueue.length;
+        $("reviewBtn").disabled = false;
+        $("status").textContent = `Key answer: ${target.join(" – ")}`;
+        if ($("autoAdvance").checked) {
+          setTimeout(() => { setupRound(true); playDictation(true); }, 1300);
+        }
       }
       $("streak").textContent = streak;
-      $("score").textContent = `${correctRounds}/${totalRounds}`;
+      $("score").textContent = `${okCount}/${totalCount}`;
       renderSlots();
     }
 
-    $("levelSelect").onchange = () => {
-      currentProgression = [];
-      userGuess = [];
-      isChecked = false;
-      $("replayBtn").disabled = true;
-      $("cadenceBtn").disabled = true;
-      $("status").textContent = "Level changed! Tap 'New Round' to listen.";
-      renderChordPad();
+    $("tabLevel").onclick = () => {
+      mode = "level";
+      $("tabLevel").classList.add("active");
+      $("tabSong").classList.remove("active");
+      $("levelControls").style.display = "";
+      $("songControls").style.display = "none";
+      renderPad();
+      renderSlots();
+    };
+    $("tabSong").onclick = () => {
+      mode = "song";
+      $("tabSong").classList.add("active");
+      $("tabLevel").classList.remove("active");
+      $("levelControls").style.display = "none";
+      $("songControls").style.display = "";
+      updateSongHint();
+      renderPad();
       renderSlots();
     };
 
-    $("newBtn").onclick = () => {
-      generateProgression();
-      $("replayBtn").disabled = false;
-      $("cadenceBtn").disabled = false;
-      playSequence(true);
-    };
+    $("levelSelect").onchange = () => { renderPad(); renderSlots(); };
+    $("barsSelect").onchange = () => { renderSlots(); };
+    $("songSelect").onchange = () => { updateSongHint(); renderPad(); renderSlots(); };
 
-    $("replayBtn").onclick = () => playSequence(false);
+    $("newBtn").onclick = async () => { setupRound(false); await playDictation(true); };
+    $("replayBtn").onclick = () => playDictation(false);
     $("cadenceBtn").onclick = async () => {
-      if (isPlaying) return;
+      if (playing) return;
       await initAudio();
-      isPlaying = true;
-      let t = Tone.now() + 0.05;
-      getLevel().cadence.forEach(rom => {
-        playChordAt(rom, t, 0.55);
-        t += 0.6;
-      });
-      setTimeout(() => { isPlaying = false; }, 2500);
+      playing = true;
+      let t = Tone.now() + 0.06;
+      currentCadence.forEach(rom => { playChordArticulation(rom, t, 0.55); t += 0.62; });
+      setTimeout(() => { playing = false; }, currentCadence.length * 640);
     };
+    $("undoBtn").onclick = () => { if (!checked && guess.length) { guess.pop(); renderSlots(); } };
+    $("checkBtn").onclick = verify;
+    $("reviewBtn").onclick = async () => { setupRound(true); await playDictation(true); };
 
-    $("backspaceBtn").onclick = () => {
-      if (userGuess.length > 0 && !isChecked) {
-        userGuess.pop();
-        renderSlots();
-      }
-    };
-
-    $("checkBtn").onclick = checkAnswer;
-
-    renderChordPad();
+    renderSongSelect();
+    renderPad();
     renderSlots();
   </script>
 </body>
