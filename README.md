@@ -1,42 +1,30 @@
-# Conservatoire v4.3 | Luyện nghe hợp âm
+# Conservatoire v4.4 | Luyện tai hòa âm
 
 **Tiếng Việt** · [English](README.en.md)
 
-Conservatoire giúp bạn nghe giai điệu cùng phần đệm và nhận diện bậc hợp âm bằng số La Mã. Bản v4.3 bổ sung tải trước dữ liệu để luyện nghe khi không có mạng, không thay đổi kho 512 bài của v4.2.
+## Luyện tập
 
-## 1. Triển khai GitHub Pages
+- **Nghe bậc hợp âm qua giai điệu**: nghe phần xác lập giọng, rồi nghe giai điệu cùng hợp âm và chọn bậc La Mã cho 4 ô nhịp. Kho chung vẫn gồm 512 bài (64 bài mỗi cấp), mặc định từ khó đến dễ.
+- **Giọng Trưởng hay Thứ?**: bấm Bài mới, nghe câu nhạc với phần đệm rồi chọn Trưởng hoặc Thứ. Đáp án và tên giọng chỉ hiện sau khi chọn. Nghe lại phát cùng bài; điểm được lưu riêng trên thiết bị. Module này có 64 biến thể từ 4 câu giai điệu, 8 âm chủ và 2 giọng song song.
 
-1. Giải nén **ZIP v4.3 đầy đủ**. Đưa nội dung vào thư mục đang publish của repo, cùng vị trí với `index.html` hiện tại. Không chép một thư mục bao ngoài vào repo.
-2. Commit các tệp, đợi GitHub Pages publish rồi mở lại app khi có mạng. Nếu repo đã bật Pages, không cần đổi nguồn publish. Nếu là repo mới, vào **Settings → Pages → Deploy from a branch** và chọn nhánh, thư mục chứa `index.html`.
-3. Giữ nguyên địa chỉ site nếu muốn tiếp tục dùng điểm số, cấu hình và bài import đã lưu trên trình duyệt hiện tại.
+## Ngôn ngữ và nhạc cụ
 
-`index.html` trong ZIP đầy đủ đã nạp `offline.js` và cấu hình CDN của Tone.js. Không cần sửa HTML thủ công.
+Vào **☰ → Cấu hình → Cài đặt → Ngôn ngữ giao diện** để đổi Tiếng Việt hoặc English. Lựa chọn được lưu riêng, không thay đổi bộ lọc kho bài VN/EN. Nội dung prompt xuất cho AI vẫn bằng tiếng Anh và tên tác phẩm giữ nguyên.
 
-## 2. Luyện nghe offline trên iPhone
+Để thêm ngôn ngữ, thêm mục gồm `name`, `dir` và `messages` vào `locales.js`. Dùng bản `vi` làm mẫu, giữ nguyên khóa và các biến như `{wins}`. Giao diện tự thêm ngôn ngữ vào danh sách, mục chưa dịch dùng tiếng Anh. Tăng phiên bản cache shell trong `sw.js` khi phát hành.
 
-1. Khi có mạng, mở site trong Safari, chọn **Share → Add to Home Screen**, rồi mở app từ biểu tượng Home Screen.
-2. Vào **☰ → Configure → Settings → Download for offline**. Chờ **Offline ready · Nylon Guitar + Grand Piano**. Lần tải đầu cần mạng để lưu giao diện, kho bài, Tone.js và 40 mẫu âm thanh (20 mẫu mỗi nhạc cụ).
-3. Đóng app, bật **Airplane Mode** và tắt Wi‑Fi. Mở lại từ Home Screen. Thử **New phrase → Repeat → Check** với **Classical Nylon Guitar**, sau đó chọn **Grand Piano** và thử lại.
+Hai module dùng chung 5 âm sắc chọn ở mục **Nhạc cụ**: Classical Nylon Guitar, Grand Piano, Piano (âm sáng), Electric Piano và Acoustic Guitar (dây thép). Mỗi loại dùng bộ mẫu riêng từ [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0 US). Không tự đổi sang âm synth khi tải mẫu lỗi.
 
-**Offline ready** xác nhận đủ tệp trong cache, không phải kết quả kiểm tra âm thanh. Nếu cache bị xóa hoặc tải mẫu lỗi, mở app online và tải lại. AI Prompt Builder tạo nội dung prompt trong app; gửi sang dịch vụ AI bên ngoài vẫn cần mạng.
+## Cập nhật GitHub Pages và tải offline
 
-## 3. Kho bài và tệp chính
+1. Giải nén ZIP và chép nội dung vào thư mục GitHub Pages hiện tại, cùng cấp với `index.html`. Giữ thư mục `tools/` nếu cần tạo lại kho bài. Không cần chạy build để deploy.
+2. Sau khi publish, mở lại app khi có mạng. Nếu còn thấy giao diện v4.3, tải lại trang hoặc đóng và mở lại app từ Home Screen. Giữ nguyên địa chỉ để tiếp tục dùng dữ liệu trình duyệt hiện tại; không cần xóa dữ liệu site.
+3. Trong app trên Home Screen, vào **Cài đặt → Tải để dùng offline**. Lần đầu cần mạng để lưu app, Tone.js và 100 mẫu MP3 (20 mẫu mỗi nhạc cụ). ZIP không kèm MP3. Chờ **Sẵn sàng offline · 5 nhạc cụ**.
+4. Đóng app, bật chế độ máy bay và tắt Wi-Fi, rồi mở app từ Home Screen. Thử Bài mới và Nghe lại trong cả hai module. Đổi qua từng nhạc cụ để kiểm tra âm thanh thật.
 
-| Tệp | Mục đích |
-|---|---|
-| `index.html` | Giao diện Practice và Configure, đã tích hợp offline |
-| `app.js`, `engine.js`, `audio.js` | Luồng luyện nghe, logic hợp âm, phát melody và phần đệm |
-| `repertoire.js` | Kho bài gốc dùng chung, 512 bài ở 8 cấp |
-| `offline.js`, `sw.js` | Nút tải offline, tiến độ và bộ nhớ đệm |
-| `manifest.webmanifest`, `icon.png` | Cấu hình và biểu tượng Home Screen |
-| `README.md`, `README.en.md` | Tài liệu tiếng Việt mặc định và bản tiếng Anh |
+Đã kiểm thử giao diện và mở offline trong Chromium với tệp âm thanh mô phỏng. Chưa nghe kiểm tra mẫu thật trên Safari iPhone. Nếu trình duyệt xóa cache, hãy tải lại gói khi có mạng.
 
-- **Cập nhật cho mọi người:** Sửa `repertoire.js`, đổi phiên bản cache trong `sw.js`, rồi publish lại.
-- **Bổ sung cá nhân:** AI Prompt Builder và Import JSON chỉ lưu dữ liệu trên trình duyệt, không commit vào GitHub.
-- Nguồn mẫu: [FluidR3_GM qua midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), CC BY 3.0 US. MP3 tải từ nguồn mẫu khi thiết lập offline, không nằm trong ZIP.
+## Bảo trì kho bài
 
-Gói nâng cấp offline trước đó đã được thử trên Chromium với tệp mô phỏng. ZIP này đã qua kiểm tra cú pháp và bộ kiểm tra kho bài; chưa nghiệm thu phát mẫu thật trên Safari iPhone.
-
-## 4. Tạo lại kho bài (tuỳ chọn)
-
-Thư mục `tools/` chứa `build.js`, `songs.js` và `user_seed.json`. App đã có sẵn `repertoire.js`, nên không cần chạy build để deploy. Nếu chỉnh dữ liệu nguồn trong `tools/`, chạy `node tools/build.js` rồi `node tests.js` từ thư mục gốc. Lệnh build **ghi đè** `repertoire.js`; hãy commit hoặc sao lưu các chỉnh sửa trực tiếp trước khi chạy.
+- Sửa `repertoire.js` để cập nhật kho chung cho mọi người dùng, rồi tăng cache shell trong `sw.js` và publish. AI Prompt Builder và Nhập JSON chỉ thay đổi kho cá nhân trên thiết bị.
+- `tools/build.js`, `tools/songs.js`, `tools/user_seed.json` dùng để tạo lại kho bài. Chạy `node tools/build.js` rồi `node tests.js` từ thư mục gốc. Build **ghi đè** `repertoire.js`; sao lưu chỉnh sửa trực tiếp trước khi chạy.

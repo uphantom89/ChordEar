@@ -3,29 +3,33 @@
 (function () {
 'use strict';
 const E = window.CEngine;
-const BASE = { nylon: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/',
-               piano: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/' };
-const URLS = {}; for (let o = 2; o <= 6; o++) for (const n of ['C', 'Eb', 'Gb', 'A']) URLS[n + o] = n + o + '.mp3';
+const {instruments, notes: URLS, directory} = CInstrument;
+const tr = (key, args) => CI18n.t(key, args);
 class ConservatoireAudio {
   constructor() { this.inst = {}; this.loading = {}; this.generation = 0; this.active = null; this.onSlot = () => {}; this.onStatus = () => {}; this.onEnd = () => {}; }
   ready() { return !!window.Tone; }
   async unlock() {
-    if (!window.Tone) throw Error('Audio library not loaded — check connection');
+    if (!window.Tone) throw Error(tr('Audio library not loaded — check connection'));
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: play even with silent switch
     await Tone.start();
   }
   load(name) {
     if (this.inst[name]) return Promise.resolve(this.inst[name]);
     if (this.loading[name]) return this.loading[name];
-    this.onStatus(name === 'piano' ? 'Loading Grand Piano…' : 'Loading Classical Nylon Guitar…');
-    this.loading[name] = new Promise(resolve => {
-      let done = false;
-      const fallback = () => { if (done) return; done = true; const s = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: .005, decay: .6, sustain: .1, release: .8 } }).toDestination(); s.volume.value = -8; s.isFallback = true; this.onStatus('Samples unavailable — temporary backup tone'); resolve(s); };
-      const timer = setTimeout(fallback, 15000);
-      const s = new Tone.Sampler({ urls: URLS, baseUrl: BASE[name], release: name === 'piano' ? 1.2 : .9,
-        onload: () => { if (done) return; done = true; clearTimeout(timer); this.inst[name] = s; resolve(s); },
-        onerror: () => { clearTimeout(timer); fallback(); } }).toDestination();
-    }).then(s => { this.loading[name] = null; if (s.isFallback) this.inst[name] = null; return s; });
+    this.onStatus(tr('Loading {instrument}…', {instrument:tr(instruments[name][0])}));
+    this.loading[name] = new Promise((resolve,reject) => {
+      let done = false, sampler;
+      const fail = () => {
+        if(done) return; done=true; clearTimeout(timer);
+        sampler?.dispose(); reject(Error(tr('Samples unavailable. Reconnect or download for offline.')));
+      };
+      const timer = setTimeout(fail, 25000);
+      try {
+        sampler = new Tone.Sampler({ urls: URLS, baseUrl: directory(name), release: instruments[name][2],
+          onload: () => { if(done) return; done=true; clearTimeout(timer); this.inst[name]=sampler; resolve(sampler); },
+          onerror: fail }).toDestination();
+      } catch { fail(); }
+    }).finally(() => { delete this.loading[name]; });
     return this.loading[name];
   }
   stop() {
@@ -39,7 +43,7 @@ class ConservatoireAudio {
   async play(ex, opts) {
     this.stop(); const generation = this.generation;
     await this.unlock();
-    const name = opts.instrument === 'piano' ? 'piano' : 'nylon', ins = await this.load(name);
+    const name = Object.hasOwn(instruments, opts.instrument) ? opts.instrument : 'nylon', ins = await this.load(name);
     if (generation !== this.generation) return;
     this.active = ins;
     const spb = 60 / Math.max(45, Math.min(160, +opts.tempo || 84)), mode = opts.mode || 'both', style = opts.style || 'arp';
@@ -63,7 +67,7 @@ class ConservatoireAudio {
       for (let k = 0, tt = 0; tt < beats * spb - 1e-6; k++, tt += step) hit(seq[k % seq.length], t + tt, k % 6 === 0 ? beats * spb - tt : step * 2.2, k % 6 === 0 ? hv + .1 : hv - .06);
     };
     let t = 0;
-    if (mode === 'both' || mode === 'cadence') {
+    if ((mode === 'both' && opts.cadence !== false) || mode === 'cadence') {
       const c = ex.mode === 'minor' ? ['i', 'iv', 'V', 'i'] : ['I', 'IV', 'V', 'I'];
       c.forEach((ch, k) => { const { bass, upper } = E.voicing(ch, ex.key, ex.mode), d = (k === 3 ? 2 : 1.2) * spb; hit(bass, t, d, .5); upper.forEach((m, j) => hit(m, t + j * .02, d, .42)); t += d; });
       t += spb;
@@ -80,7 +84,7 @@ class ConservatoireAudio {
     at(t + .3, time => Tone.Draw.schedule(() => { if (generation === this.generation) { this.onSlot(-1); this.onEnd(); } }, time));
     ev.forEach(([tt, fn]) => T.schedule(fn, tt));
     T.position = 0; T.start('+0.08');
-    this.onStatus(ins.isFallback ? 'Playing (backup tone)…' : mode === 'both' ? 'Cadence → melody + chords together' : mode === 'melody' ? 'Melody only' : mode === 'harmony' ? 'Chords only' : 'Cadence');
+    this.onStatus(tr(mode === 'both' ? (opts.cadence === false ? 'Melody + chords' : 'Cadence → melody + chords together') : mode === 'melody' ? 'Melody only' : mode === 'harmony' ? 'Chords only' : 'Cadence'));
   }
 }
 window.ConservatoireAudio = ConservatoireAudio;

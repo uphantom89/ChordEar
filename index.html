@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -92,7 +92,17 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
 .stats{font:11px var(--mono);color:var(--muted);line-height:1.6}
 @media (min-width:700px){.brand{font-size:30px}.slot{height:68px}.pad button{height:50px}}
 @media (max-height:700px){.slot{height:46px}.pad button{height:38px}.pad.dense button{height:33px}.play .btn{height:36px}}
-</style>
+.exercise-view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .practice-tabs{grid-template-columns:1.45fr 1fr}.practice-tabs button{white-space:normal;line-height:1.15;padding:0 4px}
+  .practice-tabs button[aria-pressed=true]{background:var(--raised);color:var(--gold)}
+  .dict-head .eyebrow{letter-spacing:.07em;line-height:1.25}
+  #pane-settings{gap:5px;flex:0 0 auto} #pane-settings .grid2{gap:5px 8px}
+  #pane-settings select,#pane-settings input{height:32px} #pane-settings .btns .btn{height:32px}
+  .offline-row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+  .offline-row .btn{height:32px;font-size:12px}.offline-row .note{flex:1;min-width:120px}
+  [lang=vi] .dict-head .btn{font-size:12px;padding:0 7px}
+  @media(max-height:800px){.slot{height:48px}.pad button{height:40px}.pad.dense button{height:35px}}
+  </style>
 </head>
 <body>
 <div class="app" id="app">
@@ -105,6 +115,11 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   <main>
     <!-- PRACTICE -->
     <section class="view" id="practice" aria-label="Practice">
+        <div class="seg practice-tabs" aria-label="Practice modules">
+          <button type="button" aria-pressed="true" id="dictTab">Melodic Chord Dictation</button>
+          <button type="button" aria-pressed="false" id="modeTab">Major or Minor?</button>
+        </div>
+        <div class="exercise-view" id="dictView">
       <div class="card">
         <div class="piece"><h1 id="title">Ready when you are</h1><span class="badge" id="badge">—</span></div>
         <div class="meta" id="meta">Choose a level · tap New phrase</div>
@@ -124,7 +139,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
 
       <div class="card dict">
         <div class="dict-head">
-          <span class="eyebrow">Functional dictation</span>
+          <span class="eyebrow">Melodic Chord Dictation</span>
           <button class="btn" type="button" id="repeat" disabled>↻ Repeat</button>
           <button class="btn primary" type="button" id="newPhrase">New phrase</button>
         </div>
@@ -138,9 +153,25 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
           <button class="btn" type="button" id="review">Review <span id="mq">0</span></button>
         </div>
       </div>
-    </section>
-
-    <!-- CONFIGURE -->
+    </div>
+        <div id="modeView" class="card exercise-view hidden">
+          <div class="eyebrow">Major or Minor?</div>
+          <p>Listen to the phrase with its chords. Is the key major or minor?</p>
+          <div class="btns">
+            <button type="button" class="btn primary" id="modeNew">New phrase</button>
+            <button type="button" class="btn" id="modeRepeat" disabled>↻ Repeat</button>
+            <button type="button" class="btn" id="modeStop">Stop</button>
+          </div>
+          <div class="status" id="modeAudio" role="status"></div>
+          <div class="grid2">
+            <button type="button" class="btn" id="guessMajor" disabled>Major</button>
+            <button type="button" class="btn" id="guessMinor" disabled>Minor</button>
+          </div>
+          <div id="modeFeedback" class="fb" role="status"></div>
+          <div id="modeScore" class="stats"></div>
+        </div>
+      </section>
+      <!-- CONFIGURE -->
     <section class="view hidden" id="configure" aria-label="Configure">
       <div class="seg" role="tablist">
         <button type="button" role="tab" data-pane="settings" aria-selected="true">Settings</button>
@@ -155,11 +186,12 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
           <label class="f">Decade<select id="era"><option value="ALL">All</option><option value="Classic">Classic (real melodies)</option><option>80s</option><option>90s</option><option>00s</option><option>10s</option><option>20s</option></select></label>
           <label class="f">Question source<select id="source"><option value="songs">Repertoire (graded)</option><option value="random">Random 4-bar</option></select></label>
           <label class="f">Melody type<select id="kind"><option value="ALL">Real + original</option><option value="song">Real melodies only</option><option value="original">Original studies only</option></select></label>
-          <label class="f">Instrument<select id="instrument"><option value="nylon">Classical Nylon Guitar</option><option value="piano">Grand Piano</option></select></label>
+          <label class="f">Instrument<select id="instrument"></select></label>
           <label class="f">Accompaniment<select id="style"><option value="arp">P-I-M-A Arpeggio</option><option value="strum">Soft Strum + Bass</option><option value="block">Block Chords</option></select></label>
           <label class="f">Tempo (BPM)<input id="tempo" type="number" inputmode="numeric" min="45" max="160" step="1"></label>
           <label class="f">Order in level<select id="order"><option value="hard">Hard → Easy</option><option value="easy">Easy → Hard</option></select></label>
-          <label class="f">Auto-review mistakes<select id="autoReview"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="f">Interface language<select id="uiLanguage"></select></label>
+            <label class="f">Auto-review mistakes<select id="autoReview"><option value="on">On</option><option value="off">Off</option></select></label>
         </div>
         <div class="stats" id="libStats"></div>
         <div class="btns"><button class="btn" type="button" id="resetSeq">Restart level order</button><button class="btn" type="button" id="resetSettings">Reset settings</button><button class="btn" type="button" id="resetStats">Reset score</button></div>
@@ -198,11 +230,15 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   <div class="help"><b>How to listen</b><br>1 · The cadence sets the key (major or minor).<br>2 · Follow the melody — the chord under each bar changes its colour.<br>3 · Name each bar's chord as a Roman numeral, then Check.<br>Use ♫ Melody / ♬ Chords to isolate a layer, ↻ Repeat to hear the last playback again.</div>
 </nav>
 
+<script src="./locales.js"></script>
+<script src="./i18n.js"></script>
+<script src="./instruments.js"></script>
 <script src="./engine.js"></script>
 <script src="./repertoire.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-<script>if(!window.Tone)document.write('<script src="https://unpkg.com/tone@14.8.49/build/Tone.js"><\/script>')</script>
+<script>if(!window.Tone)document.write('<script crossorigin="anonymous" src="https://unpkg.com/tone@14.8.49/build/Tone.js"><\/script>')</script>
 <script src="./audio.js"></script>
+<script src="./mode-drill.js"></script>
 <script src="./app.js"></script>
 <script src="./offline.js"></script>
 </body>

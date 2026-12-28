@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+const t = CI18n.t;
 const E = window.CEngine, $ = id => document.getElementById(id);
 const GLOBAL = window.CONSERVATOIRE_REPERTOIRE || { version: 4, VN: [], EN: [] };
 const K = { settings: 'cons.v4.settings', local: 'cons.v4.local', stats: 'cons.v4.stats', mistakes: 'cons.v4.mistakes', seq: 'cons.v4.seq' };
@@ -13,6 +14,47 @@ let mistakes = load(K.mistakes, []);
 let seq = load(K.seq, {});
 let ex = null, answer = [], graded = false, lastMode = 'both';
 const audio = new ConservatoireAudio();
+let practiceModule='dict', drill=null, drillResult=null, drillPlayable=false, drillTicket=0, pending=[];
+let drillStats=load('cons.v44.modeStats',{wins:0,tries:0});
+let lastDrill=-1, drillMessage='Tap New phrase first.';
+const allowGuess=on=>{ $('guessMajor').disabled=!on; $('guessMinor').disabled=!on; };
+function renderDrill(){
+  $('modeScore').textContent=t('Mode score: {wins}/{tries}',drillStats);
+  $('modeFeedback').className='fb'+(drillResult===null?'':drillResult?' good':' bad');
+  $('modeFeedback').textContent=drillResult===null?'':t(drillResult?'Correct: {mode} ({key}).':'Not quite. The key was {mode} ({key}).',{mode:t(drill.mode==='major'?'Major':'Minor'),key:drill.key});
+}
+function changeModule(name){
+  if(practiceModule===name)return;
+  audio.stop(); drillTicket++; practiceModule=name;
+  for(const [id,show] of [['dictView',name==='dict'],['modeView',name==='mode']]) $(id).classList.toggle('hidden',!show);
+  $('dictTab').setAttribute('aria-pressed',String(name==='dict'));
+  $('modeTab').setAttribute('aria-pressed',String(name==='mode'));
+  if(name==='mode') { $('modeAudio').textContent=t(drillMessage); renderDrill(); }
+}
+async function hearDrill(){
+  if(!drill)return;
+  const ticket=++drillTicket; drillPlayable=false; allowGuess(false);
+  try {
+    await audio.play(drill,{mode:'both',cadence:false,tempo:cfg.tempo,style:cfg.style,instrument:cfg.instrument});
+    if(ticket!==drillTicket)return;
+    drillPlayable=true; allowGuess(drillResult===null);
+  } catch(e){ if(ticket===drillTicket) $('modeAudio').textContent=t('Audio error: {error}',{error:e.message}); }
+}
+function newDrill(){
+  if(!pending.length){
+    pending=Array.from({length:CModeDrill.size},(_,i)=>i);
+    for(let i=pending.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [pending[i],pending[j]]=[pending[j],pending[i]];}
+    if(pending.at(-1)===lastDrill) [pending[0],pending[pending.length-1]]=[pending.at(-1),pending[0]];
+  }
+  lastDrill=pending.pop(); drill=CModeDrill.phrase(lastDrill); drillResult=null;
+  $('modeRepeat').disabled=false; renderDrill(); hearDrill();
+}
+function guessMode(mode){
+  if(!drill||!drillPlayable||drillResult!==null)return;
+  drillResult=drill.mode===mode; drillStats.tries++; if(drillResult)drillStats.wins++;
+  save('cons.v44.modeStats',drillStats); allowGuess(false); renderDrill();
+}
+
 
 /* ---------- library = global (shared) + local (this device) ---------- */
 function prepLocal(x, lang) { const lvl = E.levelOf(x.mode, x.chords) || x.level; return { ...x, lang, level: lvl, source: x.source || 'original', order: 1000 + (x.order || 0), local: true }; }
@@ -47,29 +89,31 @@ function renderSlots(result) {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'slot' + (answer[i] ? ' filled' : '') + (!graded && i === answer.length ? ' next' : '') + (result ? (result[i] ? ' right' : ' wrong') : '');
     b.innerHTML = `<small>${i + 1}</small>`; b.append(answer[i] || '·');
-    b.setAttribute('aria-label', `Bar ${i + 1}: ${answer[i] || 'empty'}`);
+    b.setAttribute('aria-label', t('Bar {n}: {answer}',{n:i+1,answer:answer[i]||t('empty')}));
     b.addEventListener('click', () => { if (graded) return; answer = answer.slice(0, i); renderSlots(); });
     return b;
   }));
 }
 function renderTop() {
-  $('score').textContent = `${stats.wins}/${stats.tries} · streak ${stats.streak}`;
+  $('score').textContent = `${t('{wins}/{tries} · streak {streak}',stats)}`;
   $('mq').textContent = mistakes.length;
 }
+let piecePos, pieceTotal;
 function renderPiece(pos, total) {
+  piecePos=pos; pieceTotal=total;
   if (!ex) return;
-  $('title').textContent = ex.title; $('title').title = ex.title;
-  const badge = $('badge'); badge.textContent = ex.source === 'song' ? 'Real melody' : ex.id.startsWith('RND') ? 'Random' : 'Original';
+  $('title').textContent = (ex.id.startsWith('RND')?t(ex.title):ex.title); $('title').title = $('title').textContent;
+  const badge = $('badge'); badge.textContent = t(ex.source === 'song' ? 'Real melody' : ex.id.startsWith('RND') ? 'Random' : 'Original');
   badge.className = 'badge' + (ex.source === 'song' ? ' song' : '');
   const dots = ex.difficulty ? ' · ' + '●'.repeat(ex.difficulty) + '○'.repeat(5 - ex.difficulty) : '';
   const who = ex.source === 'song' ? `${ex.artist}${ex.excerpt ? ' (' + ex.excerpt + ')' : ''} · ` : '';
-  $('meta').textContent = `${who}L${ex.level} · ${ex.mode.toUpperCase()} · ${ex.key}${pos ? ` · #${pos}/${total}` : ''}${dots}`;
+  $('meta').textContent = `${who}L${ex.level} · ${t(ex.mode==='major'?'Major':'Minor')} · ${ex.key}${pos ? ` · #${pos}/${total}` : ''}${dots}`;
   $('meta').title = $('meta').textContent;
 }
 function renderStats() {
   const c = l => (GLOBAL[l] || []).length, lc = l => (local[l] || []).length;
   const per = []; for (let L = 1; L <= 8; L++) per.push(`L${L}:${['VN', 'EN'].reduce((s, l) => s + library(l).filter(x => x.level === L).length, 0)}`);
-  $('libStats').textContent = `Global ${c('VN')} VN + ${c('EN')} EN · Local ${lc('VN')} VN + ${lc('EN')} EN\n` + per.join('  ');
+  $('libStats').textContent = t('Global {vn} VN + {en} EN · Local {lvn} VN + {len} EN',{vn:c('VN'),en:c('EN'),lvn:lc('VN'),len:lc('EN')})+'\n' + per.join('  ');
   $('libStats').style.whiteSpace = 'pre-line';
 }
 
@@ -85,25 +129,25 @@ function newPhrase() {
     setExercise(E.randomStudy(cfg.level, mode)); return play('both');
   }
   const list = candidates();
-  if (!list.length) { $('audioStatus').textContent = 'No exercise matches these filters (e.g. L5 is minor-only). Change Mode/Decade.'; return; }
+  if (!list.length) { $('audioStatus').textContent = t('No exercise matches these filters (e.g. L5 is minor-only). Change Mode/Decade.'); return; }
   const k = seqKey(), i = (seq[k] || 0) % list.length;
   seq[k] = i + 1; save(K.seq, seq);
   setExercise(list[i], i + 1, list.length); play('both');
 }
 async function play(mode) {
-  if (!ex) { $('audioStatus').textContent = 'Tap New phrase first.'; return; }
+  if (!ex) { $('audioStatus').textContent = t('Tap New phrase first.'); return; }
   if (mode !== 'cadence') lastMode = mode;
   try { await audio.play(ex, { mode, tempo: cfg.tempo, style: cfg.style, instrument: cfg.instrument }); }
-  catch (e) { $('audioStatus').textContent = 'Audio error: ' + e.message; }
+  catch (e) { $('audioStatus').textContent = t('Audio error: {error}',{error:e.message}); }
 }
 function check() {
   if (!ex) return;
-  if (answer.length !== 4) { $('feedback').className = 'fb'; $('feedback').textContent = 'Fill all 4 bars first.'; return; }
+  if (answer.length !== 4) { $('feedback').className = 'fb'; $('feedback').textContent = t('Fill all 4 bars first.'); return; }
   if (graded) return;
   graded = true; stats.tries++;
   const res = answer.map((c, i) => c === ex.chords[i]), ok = res.every(Boolean);
-  if (ok) { stats.wins++; stats.streak++; mistakes = mistakes.filter(m => m.id !== ex.id); $('feedback').className = 'fb good'; $('feedback').textContent = 'Correct — well heard!'; }
-  else { stats.streak = 0; $('feedback').className = 'fb bad'; $('feedback').textContent = 'Answer: ' + ex.chords.join(' – ');
+  if (ok) { stats.wins++; stats.streak++; mistakes = mistakes.filter(m => m.id !== ex.id); $('feedback').className = 'fb good'; $('feedback').textContent = t('Correct — well heard!'); }
+  else { stats.streak = 0; $('feedback').className = 'fb bad'; $('feedback').textContent = t('Answer: {value}',{value:ex.chords.join(' – ')});
     if (cfg.autoReview === 'on' && !mistakes.some(m => m.id === ex.id)) mistakes.push(ex); mistakes = mistakes.slice(-50); }
   save(K.stats, stats); save(K.mistakes, mistakes); renderTop(); renderSlots(res);
 }
@@ -115,6 +159,7 @@ function openMenu(open) {
   if (open) $('drawer').querySelector('.nav-item').focus();
 }
 function go(view, pane) {
+  if(view==='configure') { audio.stop(); drillTicket++; }
   $('practice').classList.toggle('hidden', view !== 'practice'); $('configure').classList.toggle('hidden', view !== 'configure');
   if (pane) showPane(pane);
   const cur = view === 'practice' ? 'practice' : (pane || 'settings');
@@ -156,7 +201,7 @@ Example: {"id":"${nextId('EN')}","title":"Harbor Study","artist":"Conservatoire 
 Existing (id|title|artist|era):
 ${existing}`;
 }
-async function copyText(s, msgEl) { try { await navigator.clipboard.writeText(s); msgEl.textContent = 'Copied ✓'; } catch { msgEl.textContent = 'Clipboard blocked — select the text and copy manually.'; } }
+async function copyText(s, msgEl) { try { await navigator.clipboard.writeText(s); msgEl.textContent = t('Copied ✓'); } catch { msgEl.textContent = t('Clipboard blocked — select the text and copy manually.'); } }
 function merge() {
   const st = $('mergeStatus');
   try {
@@ -176,17 +221,45 @@ function merge() {
       local[lang] = E.dedupe(next);
     }
     save(K.local, local); renderStats();
-    st.textContent = `Added ${added} · skipped ${skipped} duplicate(s)${invalid.length ? ` · invalid: ${invalid.slice(0, 8).join(', ')}` : ''}. Saved on this device only.`;
-  } catch (e) { st.textContent = 'Import error: ' + e.message; }
+    st.textContent = t('Added {added} · skipped {skipped} duplicate(s). Saved on this device only.',{added,skipped})+(invalid.length?' '+t('Invalid: {ids}',{ids:invalid.slice(0,8).join(', ')}):'');
+  } catch (e) { st.textContent = t('Import error: {error}',{error:e.message}); }
 }
 
 /* ---------- init ---------- */
-for (let L = 1; L <= 8; L++) { $('level').add(new Option(`L${L} · ${E.LEVEL_NAMES[L - 1]}`, L)); $('aiLevel').add(new Option(`L${L} · ${E.LEVEL_NAMES[L - 1]}`, L)); }
-applyCfg(); renderTop(); renderPad(); renderSlots();
-audio.onSlot = i => document.querySelectorAll('.slot').forEach((s, j) => s.classList.toggle('playing', j === i));
-audio.onStatus = s => $('audioStatus').textContent = s;
-audio.onEnd = () => $('audioStatus').textContent = 'Done · ↻ Repeat to hear it again';
-
+for(const [id,locale] of Object.entries(CI18n.locales)) $('uiLanguage').add(new Option(locale.name,id));
+$('uiLanguage').value=CI18n.language;
+function localizedOptions(){
+  for(const id of ['level','aiLevel']) {
+    const el=$(id), v=el.value||'1';
+    el.replaceChildren(...E.LEVEL_NAMES.map((name,i)=>new Option(`L${i+1} · ${t(name)}`,i+1))); el.value=v;
+  }
+  const v=$('instrument').value||cfg.instrument;
+  $('instrument').replaceChildren(...Object.entries(CInstrument.instruments).map(([id,spec])=>new Option(t(spec[0]),id)));
+  $('instrument').value=Object.hasOwn(CInstrument.instruments,v)?v:'nylon';
+}
+function renderLanguage(){
+  localizedOptions(); renderTop(); renderStats(); renderDrill();
+  if(ex)renderPiece(piecePos,pieceTotal);
+  else { $('title').textContent=t('Ready when you are'); $('meta').textContent=`L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level-1])} · ${t('{n} exercises',{n:candidates().length})}`; }
+  if(!ex)$('audioStatus').textContent=t('Tap New phrase to start (enables sound on iPhone).');
+  $('modeAudio').textContent=t(drillMessage);
+}
+$('uiLanguage').addEventListener('change',()=>CI18n.set($('uiLanguage').value));
+document.addEventListener('cons:language',renderLanguage);
+localizedOptions(); applyCfg(); renderLanguage(); renderPad(); renderSlots();
+$('dictTab').addEventListener('click',()=>changeModule('dict'));
+$('modeTab').addEventListener('click',()=>changeModule('mode'));
+$('modeNew').addEventListener('click',newDrill);
+$('modeRepeat').addEventListener('click',hearDrill);
+$('modeStop').addEventListener('click',()=>{audio.stop();drillTicket++;drillMessage='Stopped';$('modeAudio').textContent=t(drillMessage);});
+$('guessMajor').addEventListener('click',()=>guessMode('major'));
+$('guessMinor').addEventListener('click',()=>guessMode('minor'));
+audio.onSlot = i => document.querySelectorAll('.slot').forEach((s, j) => s.classList.toggle('playing', practiceModule==='dict'&&j === i));
+audio.onStatus = s => $(practiceModule==='mode'?'modeAudio':'audioStatus').textContent = s;
+audio.onEnd = () => {
+  if(practiceModule==='mode'){drillMessage=drillResult===null?'Listen, then choose Major or Minor.':'Done · ↻ Repeat to hear it again';$('modeAudio').textContent=t(drillMessage);}
+  else $('audioStatus').textContent=t('Done · ↻ Repeat to hear it again');
+};
 $('menuBtn').addEventListener('click', () => openMenu(!document.body.classList.contains('open')));
 $('scrim').addEventListener('click', () => openMenu(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false); });
@@ -199,30 +272,29 @@ $('pBoth').addEventListener('click', () => play('both'));
 $('pMel').addEventListener('click', () => play('melody'));
 $('pHar').addEventListener('click', () => play('harmony'));
 $('pCad').addEventListener('click', () => play('cadence'));
-$('pStop').addEventListener('click', () => { audio.stop(); $('audioStatus').textContent = 'Stopped'; });
+$('pStop').addEventListener('click', () => { audio.stop(); $('audioStatus').textContent = t('Stopped'); });
 $('check').addEventListener('click', check);
 $('undo').addEventListener('click', () => { if (!graded) { answer.pop(); renderSlots(); } });
 $('clear').addEventListener('click', () => { if (!graded) { answer = []; renderSlots(); } });
 $('review').addEventListener('click', () => {
-  if (!mistakes.length) { $('feedback').className = 'fb'; $('feedback').textContent = 'Mistake queue is empty.'; return; }
+  if (!mistakes.length) { $('feedback').className = 'fb'; $('feedback').textContent = t('Mistake queue is empty.'); return; }
   const m = mistakes.shift(); save(K.mistakes, mistakes); renderTop(); setExercise(m); play('both');
 });
-$('level').addEventListener('change', () => { cfg.level = +$('level').value; save(K.settings, cfg); ex = null; renderPad(); answer = []; renderSlots(); $('repeat').disabled = true; $('title').textContent = 'Ready when you are'; $('badge').textContent = '—'; $('meta').textContent = `L${cfg.level} · ${E.LEVEL_NAMES[cfg.level - 1]} · ${candidates().length} exercises`; });
-$('mode').addEventListener('change', () => { cfg.mode = $('mode').value; save(K.settings, cfg); if (!ex) renderPad(); $('meta').textContent = `L${cfg.level} · ${candidates().length} exercises match`; });
+$('level').addEventListener('change', () => { cfg.level = +$('level').value; save(K.settings, cfg); ex = null; renderPad(); answer = []; renderSlots(); $('repeat').disabled = true; $('title').textContent = t('Ready when you are'); $('badge').textContent = '—'; $('meta').textContent = `L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level - 1])} · ${t('{n} exercises',{n:candidates().length})}`; });
+$('mode').addEventListener('change', () => { cfg.mode = $('mode').value; save(K.settings, cfg); if (!ex) renderPad(); $('meta').textContent = `L${cfg.level} · ${t('{n} exercises match',{n:candidates().length})}`; });
 SETTING_IDS.forEach(id => $(id).addEventListener('change', readCfg));
-$('resetSeq').addEventListener('click', () => { seq = {}; save(K.seq, seq); $('libStats').textContent += '\nOrder restarted from the easiest exercise.'; });
+$('resetSeq').addEventListener('click', () => { seq = {}; save(K.seq, seq); $('libStats').textContent += '\n'+t('Order restarted.'); });
 $('resetSettings').addEventListener('click', () => { cfg = { ...DEFAULTS }; save(K.settings, cfg); applyCfg(); renderStats(); });
 $('resetStats').addEventListener('click', () => { stats = { wins: 0, tries: 0, streak: 0 }; save(K.stats, stats); renderTop(); });
 $('build').addEventListener('click', buildPrompt);
 ['format', 'target', 'aiLevel', 'aiMode'].forEach(id => $(id).addEventListener('change', buildPrompt));
-$('copyPrompt').addEventListener('click', () => { if (!$('prompt').value) buildPrompt(); copyText($('prompt').value, $('mergeStatus')); $('copyPrompt').textContent = 'Copied ✓'; setTimeout(() => $('copyPrompt').textContent = 'Copy prompt', 1500); });
+$('copyPrompt').addEventListener('click', () => { if (!$('prompt').value) buildPrompt(); copyText($('prompt').value, $('mergeStatus'));  });
 $('merge').addEventListener('click', merge);
 $('dedupe').addEventListener('click', () => { const g = { VN: library('VN').filter(x => !x.local), EN: library('EN').filter(x => !x.local) }; let removed = 0;
   for (const l of ['VN', 'EN']) { const before = (local[l] || []).length; local[l] = E.dedupe([...g[l], ...(local[l] || [])]).slice(g[l].length); removed += before - local[l].length; }
-  save(K.local, local); renderStats(); $('mergeStatus').textContent = `Removed ${removed} duplicate(s) from local data.`; });
+  save(K.local, local); renderStats(); $('mergeStatus').textContent = t('Removed {removed} duplicate(s) from local data.',{removed}); });
 $('copyLocal').addEventListener('click', () => copyText(JSON.stringify({ add_VN: local.VN || [], add_EN: local.EN || [] }, null, 1), $('mergeStatus')));
-$('clearLocal').addEventListener('click', () => { if (!confirm('Remove all locally imported exercises on this device?')) return; local = { VN: [], EN: [] }; save(K.local, local); renderStats(); $('mergeStatus').textContent = 'Local additions cleared. Global repertoire unchanged.'; });
-$('meta').textContent = `L${cfg.level} · ${E.LEVEL_NAMES[cfg.level - 1]} · ${candidates().length} exercises`;
+$('clearLocal').addEventListener('click', () => { if (!confirm(t('Remove all locally imported exercises on this device?'))) return; local = { VN: [], EN: [] }; save(K.local, local); renderStats(); $('mergeStatus').textContent = t('Local additions cleared. Global repertoire unchanged.'); });
+$('meta').textContent = `L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level - 1])} · ${t('{n} exercises',{n:candidates().length})}`;
 go('practice');
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();

@@ -1,37 +1,25 @@
-# Conservatoire v4.3 | Functional Ear Training
+# Conservatoire v4.4 | Functional Ear Training
 
 [Tiếng Việt](README.md) · **English**
 
-Conservatoire trains you to identify chords by Roman numeral while listening to melody and accompaniment. Version 4.3 adds an offline download without changing the 512-exercise v4.2 repertoire.
+- **Melodic Chord Dictation**: hear a cadence and melody with accompaniment, then identify four chords by Roman numeral. The global library remains unchanged: 512 studies, 64 per level, hard to easy by default.
+- **Major or Minor?**: listen to the phrase with accompaniment and identify its mode. The mode and key are revealed after you answer. Repeat plays the same phrase, and this module keeps a separate local score. It has 64 variants from four melodic patterns, eight tonics and two parallel modes.
 
-## 1. Deploy to GitHub Pages
+## Settings
 
-1. Extract the **full v4.3 ZIP** into the repository's current publishing folder, where `index.html` already lives. Do not upload an extra wrapper folder.
-2. Commit the files, wait for GitHub Pages to publish, and reopen the app online. For an existing site, keep its current publishing source. For a new site, select the branch and folder containing `index.html` under **Settings → Pages → Deploy from a branch**.
-3. Keep the existing site address to continue using scores, preferences and imported studies already saved in the browser.
+Choose **Configure → Settings → Interface language** to switch English/Vietnamese without changing the repertoire filter. Song titles are unchanged and generated AI prompts remain in English. To add a locale, follow the Vietnamese entry in `locales.js` with `name`, `dir` and `messages`. Preserve keys and placeholders such as `{wins}`. Missing messages fall back to English. Bump the shell cache version in `sw.js` for a new release.
 
-The full ZIP includes the updated `index.html`. No manual script-tag edits are required.
+Both modules share five instruments: Classical Nylon Guitar, Grand Piano, Piano (bright acoustic), Electric Piano and Acoustic Guitar (steel string). Each uses a separate [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) preset, CC BY 3.0 US. Sample failures are reported without replacing the instrument with a synth.
 
-## 2. Use offline on iPhone
+## Deploy and use offline
 
-1. While online, open the site in Safari, choose **Share → Add to Home Screen**, and launch from the Home Screen icon.
-2. Go to **☰ → Configure → Settings → Download for offline**. Wait for **Offline ready · Nylon Guitar + Grand Piano**. Initial setup downloads the app files, repertoire, Tone.js and 40 samples, 20 per instrument.
-3. Close the app, turn on **Airplane Mode** and turn off Wi‑Fi. Reopen from the Home Screen and try **New phrase → Repeat → Check**, first on **Classical Nylon Guitar** and then on **Grand Piano**.
+1. Extract the full ZIP into the existing GitHub Pages publishing folder, alongside `index.html`. Keep the same URL to retain your existing browser data. No build is necessary.
+2. Reopen online after publishing. Reload or close and reopen the Home Screen app if it still shows the old release. Use Safari Share → Add to Home Screen if you have not installed it.
+3. From the Home Screen app, select **Configure → Settings → Download for offline**. Wait for **Offline ready · 5 instruments**. Initial setup needs Internet to cache the app, Tone.js and 100 MP3 samples (20 per instrument). MP3 files are not included in the ZIP.
+4. Close the app, turn on Airplane Mode and turn off Wi-Fi. Reopen it. Try New phrase and Repeat in both modules, and switch through all five instruments to verify real playback.
 
-**Offline ready** confirms file availability, not successful audio playback. If files are cleared or a download fails, reconnect and retry. The built-in Prompt Builder assembles text locally; sending it to an external AI service still requires a connection.
+Chromium UI and offline reload were tested with fixtures, not real sample playback on an iPhone. Download again if the browser clears the cache.
 
-## 3. Data and files
+## Repertoire maintenance
 
-- `index.html`: Practice and Configure, with offline integration.
-- `app.js`, `engine.js`, `audio.js`: Practice flow, harmony logic and synchronized melody plus accompaniment.
-- `repertoire.js`: Shared global library of 512 exercises across eight levels.
-- `offline.js`, `sw.js`: Offline controls, progress and Cache Storage.
-- `manifest.webmanifest`, `icon.png`: Home Screen configuration and icon.
-- To publish a library change for everyone, edit `repertoire.js`, bump the cache version in `sw.js` and redeploy. AI Prompt Builder and JSON imports do not change the repository.
-- Audio source: [FluidR3_GM via midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), CC BY 3.0 US. MP3 samples are downloaded during setup and are not bundled in the ZIP.
-
-The earlier offline patch was exercised in Chromium with test fixtures. This ZIP passed syntax and repertoire checks; real-sample playback on iPhone has not been verified.
-
-## 4. Regenerate the repertoire (optional)
-
-The `tools/` folder contains `build.js`, `songs.js` and `user_seed.json`. The app includes the generated `repertoire.js`, so no build is needed to deploy. After changing the source data in `tools/`, run `node tools/build.js` followed by `node tests.js` from the project root. The build **overwrites** `repertoire.js`; commit or back up manual edits first.
+Update `repertoire.js`, bump the shell cache version in `sw.js`, and publish to change the global library. AI Prompt Builder and JSON imports affect only this device. `tools/` contains the source files and generator. From the project root, `node tools/build.js` **overwrites** `repertoire.js`; back up manual edits first, then run `node tests.js`.

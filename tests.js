@@ -35,3 +35,19 @@ const a = fs.readFileSync(__dirname + '/audio.js', 'utf8');
 t(/chord\(ex\.chords\[i\], start, beats\)/.test(a) && /let nt = start;/.test(a), 'melody/chord sync');
 t(!/synth"|Soft synth|inspired/i.test(fs.readFileSync(__dirname + '/index.html', 'utf8')), 'only nylon + piano options');
 console.log('PASS', n, 'checks ·', all.length, 'exercises ·', JSON.stringify(levelCounts), '· real-melody excerpts:', all.filter(x => x.source === 'song').length);
+
+// Mode drill pairs and shared offline audio catalogue.
+globalThis.CEngine = E;
+require('./mode-drill.js'); require('./instruments.js');
+const modeCases = Array.from({length:CModeDrill.size}, (_,i)=>CModeDrill.phrase(i));
+assert.equal(modeCases.length,64);
+assert.equal(modeCases.filter(x=>x.mode==='major').length,32);
+assert.equal(new Set(modeCases.map(x=>JSON.stringify([x.mode,x.melody]))).size,64);
+for (const x of modeCases) {
+  assert(x.melody.every(bar=>E.barBeats(bar)===4));
+  assert(x.key.endsWith('m')===(x.mode==='minor'));
+  assert.equal(x.chords[3],x.mode==='minor'?'i':'I');
+}
+assert.equal(Object.keys(CInstrument.instruments).length,5);
+assert.equal(new Set(CInstrument.samples).size,100);
+console.log('PASS 64 mode cases and 100 distinct sample paths');

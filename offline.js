@@ -1,37 +1,39 @@
-/* Load after app.js in the Conservatoire v4.2 index. */
 (() => {
-  const pane=document.getElementById('pane-settings'); if(!pane) return;
-  const box=document.createElement('div');box.className='btns';
-  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Download for offline';
-  const status=document.createElement('span');status.className='note';status.setAttribute('role','status');status.style.flexBasis='100%';
-  box.append(button,status);pane.append(box);
-  if(!('serviceWorker' in navigator) || !window.isSecureContext){button.disabled=true;status.textContent='Offline download requires HTTPS.';return;}
+  const t=CI18n.t, box=document.createElement('div'), button=document.createElement('button'), status=document.createElement('span');
+  box.className='offline-row';button.type='button';button.className='btn';status.className='note';status.setAttribute('role','status');
+  box.append(button,status);document.getElementById('pane-settings').append(box);
+  let label='Download for offline', msg='Preparing offline files…', args={}, busy=false;
+  const draw=()=>{button.textContent=t(label);status.textContent=t(msg,args);};
+  const show=(m,a={})=>{msg=m;args=a;draw();};
+  document.addEventListener('cons:language',draw);draw();
+  if(!('serviceWorker' in navigator)||!window.isSecureContext){button.disabled=true;show('Offline download requires HTTPS.');return;}
   const svc=navigator.serviceWorker;
-  const reg=svc.register('./sw.js',{updateViaCache:'none'});
-  function message(type){return new Promise(async (resolve,reject)=>{
-    let timer, channel;
-    const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>{channel?.port1.close();reject(Error('Offline setup timed out. Reload the app online and retry.'));},35000);};
-    try {
-      wait();await reg;await svc.ready;
-      const worker=svc.controller;
-      if(!worker) throw Error('Reload the app online once, then try again.');
+  const reg=svc.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
+  function message(type){return new Promise((resolve,reject)=>{
+    let timer, channel, expired=false;
+    function finish(error,data){expired=true;clearTimeout(timer);channel?.port1.close();error?reject(error):resolve(data);}
+    function wait(){clearTimeout(timer);timer=setTimeout(()=>finish(Error('Offline setup timed out. Reload online and retry.')),35000);}
+    wait(); reg.then(async r=>{
+      if(!r)throw Error('Reload online once and retry.'); await svc.ready;
+      if(expired)return;
+      if(!svc.controller)throw Error('Reload online once and retry.');
       channel=new MessageChannel();
       channel.port1.onmessage=({data:m})=>{
-        if(m.progress){wait();status.textContent=`Downloading ${m.done}/${m.total} files…`;return;}
-        clearTimeout(timer);channel.port1.close();
-        if(m.error)reject(Error(m.error));else resolve(m);
+        if(m.progress){wait();show('Downloading {done}/{total} files…',m);}
+        else if(m.failed)finish(Object.assign(Error(m.failed),{file:m.failed}));
+        else finish(null,m);
       };
-      worker.postMessage({type},[channel.port2]);
-    }catch(e){clearTimeout(timer);reject(e);}
+      svc.controller.postMessage({type},[channel.port2]);
+    }).catch(e=>finish(e));
   });}
-  function display(m){status.textContent=m.done===m.total?'Offline ready · Nylon Guitar + Grand Piano':`Not downloaded · ${m.done}/${m.total} files saved`;button.textContent=m.done===m.total?'Check offline files':'Download for offline';}
-  let busy=false;
-  async function check(){if(busy)return;try{display(await message('C-OFFLINE-STATUS'));}catch{if(!busy)status.textContent='Offline status unavailable · reload online if needed.';}}
+  function result(m){const ready=m.done===m.total;label=ready?'Check offline files':'Download for offline';show(ready?'Offline ready · 5 instruments':'Saved {done}/{total} files',m);}
+  async function check(){if(busy)return;try{const r=await message('C44_STATUS');if(!busy)result(r);}catch{if(!busy)show('Offline status unavailable. Reload online and retry.');}}
   button.onclick=async()=>{
-    busy=true;button.disabled=true;status.textContent='Preparing offline files…';
-    try{display(await message('C-OFFLINE-DOWNLOAD'));}
-    catch(e){status.textContent='Not ready · '+e.message+' Retry while online.';button.textContent='Retry offline download';}
+    busy=true;button.disabled=true;show('Preparing offline files…');
+    try{result(await message('C44_DOWNLOAD'));}
+    catch(e){label='Retry offline download';show('Not ready · {error}',{error:e.file?t('Download failed: {file}',{file:e.file}):t(e.message)});}
     finally{busy=false;button.disabled=false;}
   };
-  svc.addEventListener('controllerchange',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden) check();});
+  svc.addEventListener('controllerchange',check);window.addEventListener('pageshow',check);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 })();
