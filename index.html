@@ -1,7 +1,208 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#12100e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Conservatoire"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><title>Conservatoire · Listen to the melody</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-:root{color-scheme:dark;--bg:#12100e;--card:#191613;--raised:#211d19;--fg:#ebe4d8;--muted:#9e9384;--gold:#c8a96e;--good:#7ea384;--bad:#c77264}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px 'Plus Jakarta Sans',system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:22px 16px 80px}h1,h2,h3,.roman{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500}h1{font-size:clamp(48px,8vw,76px);line-height:1;margin:10px 0}h2{font-size:36px;margin:0 0 8px}h3{font-size:27px;margin:0 0 10px}.eyebrow,.mono{font:11px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--gold)}.muted{color:var(--muted);line-height:1.6}header{border-bottom:1px solid #4b4034;padding:20px 0 26px}nav{display:flex;gap:8px;margin:22px 0}.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.card{background:var(--card);border:1px solid #3a3028;border-radius:9px;padding:22px;margin-bottom:18px}.row{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0}button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #66543c;background:var(--raised);color:var(--fg);padding:11px 15px;border-radius:6px}button:hover,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.primary{background:var(--gold);color:#1a140e;font-weight:600}.active{border-color:var(--gold);color:var(--gold)}label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)}select,input,textarea{background:#241e19;border:1px solid #594a3b;border-radius:5px;padding:10px;color:var(--fg);max-width:100%}textarea{width:100%;height:190px;font:12px/1.6 'JetBrains Mono',monospace}.check{flex-direction:row;align-items:center}input[type=checkbox]{accent-color:var(--gold)}.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.slot{border:1px dashed #786348;min-height:72px;border-radius:6px;display:grid;place-items:center;font:30px 'Cormorant Garamond',serif}.slot.filled{border-style:solid;background:#292219}.slot.now{border-color:var(--gold)}.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pad button{font:27px 'Cormorant Garamond',serif;padding:12px 2px}.status{min-height:22px}.good{color:var(--good)}.bad{color:var(--bad)}.hidden{display:none!important}.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}.bar div{height:5px;background:#493b2d;border-radius:5px}.bar .playing{background:var(--gold)}.divider{border-top:1px solid #42362c;margin-top:20px;padding-top:18px}.chip{font:11px 'JetBrains Mono',monospace;color:var(--gold);border:1px solid #5b4b38;border-radius:4px;padding:6px 8px}.wide{flex:1}.small{font-size:12px}@media(max-width:720px){.layout{grid-template-columns:1fr}.card{padding:16px}.pad{grid-template-columns:repeat(3,1fr)}main{padding:16px 12px 60px}}
-</style></head><body><main><header><div class="eyebrow">THE ART OF HEARING HARMONY · ATELIER 02</div><h1>Conservatoire</h1><p class="muted">Listen to the melody. Hear the harmony. Name its function.</p></header><nav><button id="practiceTab" class="active">Practice</button><button id="configureTab">Configure</button></nav>
-<section id="practice"><div class="layout"><div><div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">LISTENING ROOM</span><span class="mono" id="score">0 / 0</span></div><h2 id="title">Your next phrase awaits</h2><p class="muted" id="meta">Select a level and tap New phrase.</p><div class="row"><label>Level<select id="level"></select></label><label>Mode<select id="mode"><option value="ALL">Major + Minor</option><option value="major">Major</option><option value="minor">Minor</option></select></label><button class="primary" id="new">New phrase</button></div><div class="row"><button id="replay">▶ Melody + Chords</button><button id="melodyOnly">♫ Melody only</button><button id="harmonyOnly">♬ Chords only</button><button id="cadence">Cadence</button><button id="stop">■ Stop</button></div><div class="bar" id="bar"><div></div><div></div><div></div><div></div></div><p class="muted status" id="audioStatus" aria-live="polite">Tap a playback button to enable audio on iPhone.</p></div><div class="card"><div class="eyebrow">FUNCTIONAL DICTATION · FOUR BARS</div><div id="slots" class="slots"></div><div id="pad" class="pad"></div><div class="row"><button class="primary" id="check">Check answer</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="review">Review mistakes (<span id="mistakeCount">0</span>)</button></div><p class="status" id="feedback" aria-live="polite"></p></div></div><aside><div class="card"><h3>How to listen</h3><p class="muted">1. Hear the tonic cadence.<br>2. Follow the melody as chords change beneath it.<br>3. Identify the Roman numeral for each bar.<br>4. Switch to Melody only or Chords only to compare.</p><div class="divider"><div class="eyebrow">PROGRESS</div><p id="progress" class="mono">0 correct · 0 attempts</p></div></div><div class="card"><h3>Sound design</h3><p class="muted">Real sampled Classical Nylon Guitar or Grand Piano, with melody prominent over accompaniment.</p></div></aside></div></section>
-<section id="configure" class="hidden"><div class="layout"><div><div class="card"><h2>Configure</h2><div class="row"><label>Repertoire<select id="language"><option value="VN">Tiếng Việt (VN)</option><option value="EN">English (EN)</option></select></label><label>Decade<select id="era"><option value="ALL">All</option><option>80s</option><option>90s</option><option>00s</option><option>10s</option><option>20s</option></select></label><label>Source<select id="source"><option value="songs">Repertoire by level</option><option value="random">Random 4-bar</option></select></label></div><div class="row"><label>Mode<select id="configMode"><option value="ALL">All</option><option value="major">Major</option><option value="minor">Minor</option></select></label><label>Instrument<select id="instrument"><option value="nylon">Classical Nylon Guitar</option><option value="piano">Grand Piano</option></select></label><label>Accompaniment<select id="style"><option value="arp">P-I-M-A arpeggio</option><option value="strum">Soft strum + bass</option><option value="block">Block chords</option></select></label><label>Tempo (BPM)<input id="tempo" type="number" min="45" max="160" value="88"></label></div><div class="row"><button class="primary" id="save">Save</button><button id="reset">Reset settings</button></div><p class="muted" id="libraryStats"></p></div><div class="card"><h3>AI Prompt Builder</h3><div class="row"><label>Output<select id="format"><option value="delta">Delta JSON</option><option value="full">Full JSON</option></select></label><label>New studies<input id="target" type="number" min="1" max="100" value="10"></label></div><div class="row"><button id="build">Build prompt</button><button id="copyPrompt">Copy prompt</button></div><textarea id="prompt" aria-label="AI prompt"></textarea></div></div><aside><div class="card"><h3>Repertoire manager</h3><p class="muted small">Paste Delta or Full JSON, including markdown fences. Import saves only in this browser. It does not commit to GitHub.</p><textarea id="json" aria-label="Import JSON" placeholder='{"add_VN":[],"add_EN":[]}'></textarea><div class="row"><button id="merge" class="primary">Apply / Merge JSON</button><button id="dedupe">Remove duplicates</button><button id="copyJson">Copy JSON</button><button id="resetLibrary">Restore seed library</button></div><p id="mergeStatus" class="muted" aria-live="polite"></p></div></aside></div></section>
-</main><script src="./repertoire.js"></script><script src="./engine.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script><script src="./audio.js"></script><script src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12100E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conservatoire">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<title>Conservatoire · Functional Ear Trainer</title>
+<style>
+:root{--bg:#12100E;--card:#191613;--raised:#211D19;--fg:#EBE4D8;--muted:#9E9384;--gold:#C8A96E;--ok:#7EA384;--bad:#C77264;--line:#3a3129;
+--serif:'Cormorant Garamond',Georgia,serif;--sans:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 var(--sans);overscroll-behavior:none}
+button,select,input,textarea{font:inherit;color:inherit}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;
+  padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left))}
+/* top bar */
+.top{flex:none;display:flex;align-items:center;gap:10px;height:50px;border-bottom:1px solid var(--line)}
+.brand{font:600 25px/1 var(--serif);letter-spacing:.01em}
+.brand small{display:block;font:500 9px/1.4 var(--mono);letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.top .score{margin-left:auto;font:11px var(--mono);color:var(--gold);white-space:nowrap}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--raised);cursor:pointer}
+.icon-btn span,.icon-btn span::before,.icon-btn span::after{display:block;width:18px;height:1.5px;background:var(--fg);position:relative;content:""}
+.icon-btn span::before{position:absolute;top:-6px}.icon-btn span::after{position:absolute;top:6px}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(290px,82vw);background:var(--card);border-left:1px solid var(--line);z-index:21;
+  transform:translateX(100%);transition:transform .22s ease;padding:calc(env(safe-area-inset-top) + 14px) 16px 20px;display:flex;flex-direction:column;gap:6px}
+.open .scrim{opacity:1;pointer-events:auto}.open .drawer{transform:none}
+.drawer h2{font:600 26px var(--serif);margin:4px 0 8px}
+.nav-item{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;padding:12px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;font-size:15px}
+.nav-item.sub{padding:8px 12px 8px 26px;font-size:13px;color:var(--muted)}
+.nav-item[aria-current="true"]{border-color:var(--gold);color:var(--gold)}
+.drawer .help{margin-top:auto;color:var(--muted);font-size:12px;line-height:1.55;border-top:1px solid var(--line);padding-top:12px}
+/* views */
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 0}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.eyebrow{font:500 10px var(--mono);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.row{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid #5d4d3a;background:var(--raised);border-radius:7px;padding:0 12px;height:38px;cursor:pointer;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a140e;font-weight:600}
+.btn:disabled{opacity:.4}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.icon-btn:focus-visible,.nav-item:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+select,input,textarea{background:#241E19;border:1px solid #54463a;border-radius:7px;height:36px;padding:0 8px;min-width:0;width:100%}
+textarea{height:auto;padding:8px;font:11px/1.5 var(--mono);resize:none}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+/* practice */
+.piece{display:flex;align-items:baseline;gap:8px;min-width:0}
+.piece h1{font:600 23px/1.15 var(--serif);margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:1;min-width:0}
+.badge{flex:none;font:10px var(--mono);border:1px solid #5b4b38;color:var(--gold);border-radius:4px;padding:2px 6px}
+.badge.song{background:#2b2216}
+.meta{font:11px var(--mono);color:var(--muted);margin:2px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel2{display:grid;grid-template-columns:1.5fr 1fr;gap:8px}
+.play{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.play .btn{padding:0 2px;font-size:12px;height:40px}
+.status{font-size:11px;color:var(--muted);min-height:16px;margin-top:6px}
+.dict{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.dict-head{display:flex;align-items:center;gap:6px}
+.dict-head .eyebrow{flex:1}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slot{height:56px;border:1px dashed #6d5a43;border-radius:8px;background:none;display:grid;place-items:center;font:600 26px var(--serif);cursor:pointer;position:relative}
+.slot small{position:absolute;top:3px;left:6px;font:9px var(--mono);color:var(--muted)}
+.slot.filled{border-style:solid;background:#28221B}.slot.next{border-color:var(--gold)}
+.slot.playing{box-shadow:0 0 0 2px var(--gold) inset;background:#2f2618}
+.slot.right{border-color:var(--ok);color:var(--ok)}.slot.wrong{border-color:var(--bad);color:var(--bad)}
+.pad{display:grid;gap:6px;grid-template-columns:repeat(4,1fr)}
+.pad.dense{grid-template-columns:repeat(6,1fr)}
+.pad button{height:44px;border:1px solid #5d4d3a;background:var(--raised);border-radius:7px;font:600 22px var(--serif);cursor:pointer;padding:0}
+.pad.dense button{height:38px;font-size:18px}
+.acts{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.3fr;gap:6px;margin-top:auto}
+.acts .btn{padding:0 4px;font-size:13px}
+.fb{font-size:13px;font-weight:600;min-height:18px}.fb.good{color:var(--ok)}.fb.bad{color:var(--bad)}
+/* configure */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{height:38px;background:none;border:0;border-right:1px solid var(--line);cursor:pointer;font-size:13px}
+.seg button:last-child{border-right:0}.seg button[aria-selected="true"]{background:var(--raised);color:var(--gold)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.pane textarea{flex:1;min-height:120px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}.btns .btn{flex:1 1 auto;font-size:12.5px;height:36px}
+.stats{font:11px var(--mono);color:var(--muted);line-height:1.6}
+@media (min-width:700px){.brand{font-size:30px}.slot{height:68px}.pad button{height:50px}}
+@media (max-height:700px){.slot{height:46px}.pad button{height:38px}.pad.dense button{height:33px}.play .btn{height:36px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">Conservatoire<small>Functional ear training</small></div>
+    <span class="score" id="score">0/0 · streak 0</span>
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span></button>
+  </header>
+
+  <main>
+    <!-- PRACTICE -->
+    <section class="view" id="practice" aria-label="Practice">
+      <div class="card">
+        <div class="piece"><h1 id="title">Ready when you are</h1><span class="badge" id="badge">—</span></div>
+        <div class="meta" id="meta">Choose a level · tap New phrase</div>
+        <div class="sel2">
+          <label class="f">Level<select id="level"></select></label>
+          <label class="f">Mode<select id="mode"><option value="ALL">Major + Minor</option><option value="major">Major</option><option value="minor">Minor</option></select></label>
+        </div>
+        <div class="play">
+          <button class="btn" type="button" id="pBoth">▶ Both</button>
+          <button class="btn" type="button" id="pMel">♫ Melody</button>
+          <button class="btn" type="button" id="pHar">♬ Chords</button>
+          <button class="btn" type="button" id="pCad">Cadence</button>
+          <button class="btn" type="button" id="pStop" aria-label="Stop">■</button>
+        </div>
+        <div class="status" id="audioStatus" aria-live="polite">Tap New phrase to start (enables sound on iPhone).</div>
+      </div>
+
+      <div class="card dict">
+        <div class="dict-head">
+          <span class="eyebrow">Functional dictation</span>
+          <button class="btn" type="button" id="repeat" disabled>↻ Repeat</button>
+          <button class="btn primary" type="button" id="newPhrase">New phrase</button>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="pad" id="pad"></div>
+        <div class="fb" id="feedback" aria-live="polite"></div>
+        <div class="acts">
+          <button class="btn primary" type="button" id="check">Check</button>
+          <button class="btn" type="button" id="undo">Undo</button>
+          <button class="btn" type="button" id="clear">Clear</button>
+          <button class="btn" type="button" id="review">Review <span id="mq">0</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURE -->
+    <section class="view hidden" id="configure" aria-label="Configure">
+      <div class="seg" role="tablist">
+        <button type="button" role="tab" data-pane="settings" aria-selected="true">Settings</button>
+        <button type="button" role="tab" data-pane="ai" aria-selected="false">AI Prompt</button>
+        <button type="button" role="tab" data-pane="import" aria-selected="false">Import</button>
+      </div>
+
+      <div class="pane card" id="pane-settings">
+        <div class="eyebrow">Practice settings · saved automatically</div>
+        <div class="grid2">
+          <label class="f">Repertoire<select id="lang"><option value="BOTH">VN + EN</option><option value="VN">Tiếng Việt (VN)</option><option value="EN">English (EN)</option></select></label>
+          <label class="f">Decade<select id="era"><option value="ALL">All</option><option value="Classic">Classic (real melodies)</option><option>80s</option><option>90s</option><option>00s</option><option>10s</option><option>20s</option></select></label>
+          <label class="f">Question source<select id="source"><option value="songs">Repertoire (graded)</option><option value="random">Random 4-bar</option></select></label>
+          <label class="f">Melody type<select id="kind"><option value="ALL">Real + original</option><option value="song">Real melodies only</option><option value="original">Original studies only</option></select></label>
+          <label class="f">Instrument<select id="instrument"><option value="nylon">Classical Nylon Guitar</option><option value="piano">Grand Piano</option></select></label>
+          <label class="f">Accompaniment<select id="style"><option value="arp">P-I-M-A Arpeggio</option><option value="strum">Soft Strum + Bass</option><option value="block">Block Chords</option></select></label>
+          <label class="f">Tempo (BPM)<input id="tempo" type="number" inputmode="numeric" min="45" max="160" step="1"></label>
+          <label class="f">Order in level<select id="order"><option value="hard">Hard → Easy</option><option value="easy">Easy → Hard</option></select></label>
+          <label class="f">Auto-review mistakes<select id="autoReview"><option value="on">On</option><option value="off">Off</option></select></label>
+        </div>
+        <div class="stats" id="libStats"></div>
+        <div class="btns"><button class="btn" type="button" id="resetSeq">Restart level order</button><button class="btn" type="button" id="resetSettings">Reset settings</button><button class="btn" type="button" id="resetStats">Reset score</button></div>
+        <div class="note">Global repertoire (repertoire.js) is shared by every user. Your imports are stored only in this browser and never change the global file.</div>
+      </div>
+
+      <div class="pane card hidden" id="pane-ai">
+        <div class="eyebrow">AI Prompt Builder</div>
+        <div class="grid2">
+          <label class="f">Output<select id="format"><option value="delta">Delta {add_VN, add_EN}</option><option value="full">Full {version, VN, EN}</option></select></label>
+          <label class="f">New studies<input id="target" type="number" inputmode="numeric" min="1" max="100" value="10"></label>
+          <label class="f">Target level<select id="aiLevel"></select></label>
+          <label class="f">Mode<select id="aiMode"><option value="mixed">Mixed</option><option value="major">Major</option><option value="minor">Minor</option></select></label>
+        </div>
+        <div class="btns"><button class="btn" type="button" id="build">Build prompt</button><button class="btn primary" type="button" id="copyPrompt">Copy prompt</button></div>
+        <textarea id="prompt" aria-label="Generated prompt" readonly></textarea>
+      </div>
+
+      <div class="pane card hidden" id="pane-import">
+        <div class="eyebrow">Import to this device (local only)</div>
+        <textarea id="json" aria-label="JSON to import" placeholder='Paste Delta {"add_VN":[],"add_EN":[]} or Full {"version":4,"VN":[],"EN":[]} — markdown fences OK'></textarea>
+        <div class="btns"><button class="btn primary" type="button" id="merge">Apply / Merge</button><button class="btn" type="button" id="dedupe">Remove duplicates</button><button class="btn" type="button" id="copyLocal">Copy local JSON</button><button class="btn" type="button" id="clearLocal">Clear local</button></div>
+        <div class="note" id="mergeStatus" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Main menu" aria-hidden="true">
+  <h2>Conservatoire</h2>
+  <button class="nav-item" type="button" data-go="practice">Practice <span>›</span></button>
+  <button class="nav-item" type="button" data-go="configure" data-pane="settings">Configure <span>›</span></button>
+  <button class="nav-item sub" type="button" data-go="configure" data-pane="ai">AI Prompt Builder</button>
+  <button class="nav-item sub" type="button" data-go="configure" data-pane="import">Import JSON</button>
+  <div class="help"><b>How to listen</b><br>1 · The cadence sets the key (major or minor).<br>2 · Follow the melody — the chord under each bar changes its colour.<br>3 · Name each bar's chord as a Roman numeral, then Check.<br>Use ♫ Melody / ♬ Chords to isolate a layer, ↻ Repeat to hear the last playback again.</div>
+</nav>
+
+<script src="./engine.js"></script>
+<script src="./repertoire.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script>if(!window.Tone)document.write('<script src="https://unpkg.com/tone@14.8.49/build/Tone.js"><\/script>')</script>
+<script src="./audio.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

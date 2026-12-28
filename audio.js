@@ -1,10 +1,87 @@
-/* Sample-free, deterministic Web Audio scheduler. Chords and melody share the same absolute bar start. */
+/* Conservatoire audio: sampled Classical Nylon Guitar / Grand Piano (FluidR3_GM via Tone.Sampler).
+ * Melody and accompaniment are scheduled on the same Transport timeline, so they sound together. */
+(function () {
+'use strict';
+const E = window.CEngine;
+const BASE = { nylon: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/',
+               piano: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/' };
+const URLS = {}; for (let o = 2; o <= 6; o++) for (const n of ['C', 'Eb', 'Gb', 'A']) URLS[n + o] = n + o + '.mp3';
 class ConservatoireAudio {
- constructor(){this.ctx=null;this.voices=[];this.timer=null;this.generation=0;this.onBar=()=>{};this.onStatus=()=>{};this.sampler=null;this.sampleInstrument=null}
- async unlock(instrument){if(!this.ctx)this.ctx=new (window.AudioContext||window.webkitAudioContext)();await this.ctx.resume();if(!window.Tone){this.onStatus('Sample library unavailable; temporary audio fallback.');return}await Tone.start();if(this.sampleInstrument===instrument&&this.sampler)return;this.sampler?.dispose();this.sampler=null;this.sampleInstrument=null;const base='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+(instrument==='piano'?'acoustic_grand_piano-mp3/':'acoustic_guitar_nylon-mp3/');try{const sampler=new Tone.Sampler({urls:{C3:'C3.mp3',E3:'E3.mp3',G3:'G3.mp3',C4:'C4.mp3',E4:'E4.mp3',G4:'G4.mp3',C5:'C5.mp3',E5:'E5.mp3',G5:'G5.mp3'},baseUrl:base,release:1}).toDestination();await Promise.race([Tone.loaded(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Sample loading timeout')),7000))]);this.sampler=sampler;this.sampleInstrument=instrument}catch(e){this.onStatus('Samples unavailable; temporary audio fallback.');this.sampler?.dispose();this.sampler=null}}
- stop(){this.generation++;if(this.timer){clearTimeout(this.timer);this.timer=null}for(const voice of this.voices){try{voice.osc.stop();voice.osc.disconnect();voice.gain.disconnect()}catch{}}this.voices=[];this.onBar(-1)}
- tone(midi,when,duration,volume,instrument,lead=false){const ctx=this.ctx;if(!ctx)return;if(this.sampler){const at=Tone.now()+Math.max(0,when-ctx.currentTime);this.sampler.triggerAttackRelease(Tone.Frequency(midi,'midi').toNote(),duration,at,Math.min(1,volume*5));return;}const freq=440*Math.pow(2,(midi-69)/12),osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type=instrument==='synth'?'triangle':instrument==='piano'?'sine':'triangle';osc.frequency.setValueAtTime(freq,when);filter.type='lowpass';filter.frequency.value=instrument==='nylon'?2400:instrument==='piano'?4200:3200;const attack=instrument==='piano'?.008:.012;gain.gain.setValueAtTime(0.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+attack);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start(when);osc.stop(when+duration+.03);this.voices.push({osc,gain});osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();this.voices=this.voices.filter(v=>v.osc!==osc)}}
- chord(ch,key,start,bar,style,instrument){const notes=chordNotes(ch,key,-1);if(style==='block'){notes.forEach(n=>this.tone(n,start,bar*.78,.028,instrument));return}if(style==='strum'){this.tone(notes[0]-12,start,bar*.8,.04,instrument);notes.forEach((n,i)=>this.tone(n,start+.045*i,bar*.7,.025,instrument));return}const pattern=[0,1,2,1,0,1,2,1];pattern.forEach((index,i)=>this.tone(notes[index%notes.length],start+i*bar/8,bar/7,.027,instrument))}
- melody(notes,start,bar,instrument){notes.forEach((n,i)=>this.tone(n,start+i*bar/notes.length,bar/notes.length*.88,.115,instrument,true))}
- async play(ex,opts={}){await this.unlock(opts.instrument||'nylon');this.stop();const generation=this.generation,ctx=this.ctx,bpm=Math.min(160,Math.max(45,Number(opts.tempo)||88)),bar=240/bpm,mode=opts.mode||'both',style=opts.style||'arp',instrument=opts.instrument||'nylon',start=ctx.currentTime+.09;let cursor=start;const tonic=ex.mode==='minor'?'i':'I',dominant=ex.mode==='minor'?'v':'V';if(mode==='cadence'||opts.cadence!==false){for(const ch of [tonic,dominant,tonic]){this.chord(ch,ex.key,cursor,bar*.5,'block',instrument);cursor+=bar*.5}cursor+=.12}if(mode!=='cadence'){const phrases=ex.melody?.length===4?ex.melody:makeMelody(ex.chords,ex.key);for(let i=0;i<4;i++){if(mode!=='melody')this.chord(ex.chords[i],ex.key,cursor+i*bar,bar,style,instrument);if(mode!=='harmony')this.melody(phrases[i],cursor+i*bar,bar,instrument)}}const end=mode==='cadence'?cursor:cursor+4*bar;const tick=()=>{if(generation!==this.generation)return;const t=ctx.currentTime;const index=mode==='cadence'?-1:Math.floor((t-cursor)/bar);this.onBar(index>=0&&index<4?index:-1);if(t<end+.1)this.timer=setTimeout(tick,65);else{this.onBar(-1);this.onStatus('Playback complete');this.timer=null}};tick();this.onStatus(mode==='both'?'Melody and harmony playing together':mode==='melody'?'Melody only':mode==='harmony'?'Harmony only':'Cadence')}
+  constructor() { this.inst = {}; this.loading = {}; this.generation = 0; this.active = null; this.onSlot = () => {}; this.onStatus = () => {}; this.onEnd = () => {}; }
+  ready() { return !!window.Tone; }
+  async unlock() {
+    if (!window.Tone) throw Error('Audio library not loaded — check connection');
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: play even with silent switch
+    await Tone.start();
+  }
+  load(name) {
+    if (this.inst[name]) return Promise.resolve(this.inst[name]);
+    if (this.loading[name]) return this.loading[name];
+    this.onStatus(name === 'piano' ? 'Loading Grand Piano…' : 'Loading Classical Nylon Guitar…');
+    this.loading[name] = new Promise(resolve => {
+      let done = false;
+      const fallback = () => { if (done) return; done = true; const s = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: .005, decay: .6, sustain: .1, release: .8 } }).toDestination(); s.volume.value = -8; s.isFallback = true; this.onStatus('Samples unavailable — temporary backup tone'); resolve(s); };
+      const timer = setTimeout(fallback, 15000);
+      const s = new Tone.Sampler({ urls: URLS, baseUrl: BASE[name], release: name === 'piano' ? 1.2 : .9,
+        onload: () => { if (done) return; done = true; clearTimeout(timer); this.inst[name] = s; resolve(s); },
+        onerror: () => { clearTimeout(timer); fallback(); } }).toDestination();
+    }).then(s => { this.loading[name] = null; if (s.isFallback) this.inst[name] = null; return s; });
+    return this.loading[name];
+  }
+  stop() {
+    this.generation++;
+    if (!window.Tone) return;
+    Tone.Transport.stop(); Tone.Transport.cancel(0);
+    if (this.active?.releaseAll) this.active.releaseAll();
+    this.active = null;
+    this.onSlot(-1);
+  }
+  async play(ex, opts) {
+    this.stop(); const generation = this.generation;
+    await this.unlock();
+    const name = opts.instrument === 'piano' ? 'piano' : 'nylon', ins = await this.load(name);
+    if (generation !== this.generation) return;
+    this.active = ins;
+    const spb = 60 / Math.max(45, Math.min(160, +opts.tempo || 84)), mode = opts.mode || 'both', style = opts.style || 'arp';
+    const note = m => Tone.Frequency(m, 'midi').toNote(), T = Tone.Transport, ev = [];
+    const at = (t, fn) => ev.push([t, fn]);
+    const hit = (m, t, d, v) => at(t, time => ins.triggerAttackRelease(note(m), Math.max(.08, d), time, v));
+    const chord = (ch, t, beats) => {
+      const { bass, upper } = E.voicing(ch, ex.key, ex.mode), dur = beats * spb, hv = .42;
+      if (style === 'block') { hit(bass, t, dur, hv + .08); upper.forEach(m => hit(m, t, dur, hv)); return; }
+      if (style === 'strum') {
+        for (let b = 0; b < beats - 1e-6; b += 1) {
+          const tt = t + b * spb;
+          if (b % 2 === 0) hit(bass, tt, spb * 1.8, hv + .1);
+          else upper.forEach((m, k) => hit(m, tt + k * .028, spb * 1.4, hv - .05));
+        }
+        if (beats < 2) upper.forEach((m, k) => hit(m, t + .05 + k * .028, beats * spb, hv - .05));
+        return;
+      }
+      // P-I-M-A arpeggio in eighth notes: p (bass) then i-m-a-m-i over the upper voices
+      const seq = [bass, upper[0], upper[1], upper[2] || upper[1], upper[1], upper[0]], step = spb / 2;
+      for (let k = 0, tt = 0; tt < beats * spb - 1e-6; k++, tt += step) hit(seq[k % seq.length], t + tt, k % 6 === 0 ? beats * spb - tt : step * 2.2, k % 6 === 0 ? hv + .1 : hv - .06);
+    };
+    let t = 0;
+    if (mode === 'both' || mode === 'cadence') {
+      const c = ex.mode === 'minor' ? ['i', 'iv', 'V', 'i'] : ['I', 'IV', 'V', 'I'];
+      c.forEach((ch, k) => { const { bass, upper } = E.voicing(ch, ex.key, ex.mode), d = (k === 3 ? 2 : 1.2) * spb; hit(bass, t, d, .5); upper.forEach((m, j) => hit(m, t + j * .02, d, .42)); t += d; });
+      t += spb;
+    }
+    if (mode !== 'cadence') {
+      ex.melody.forEach((bar, i) => {
+        const notes = E.normBar(bar), beats = notes.reduce((s, n) => s + n[1], 0), start = t;
+        at(start, time => Tone.Draw.schedule(() => { if (generation === this.generation) this.onSlot(i); }, time));
+        if (mode !== 'melody') chord(ex.chords[i], start, beats);
+        if (mode !== 'harmony') { let nt = start; notes.forEach(([m, d]) => { if (m !== null) hit(m, nt, d * spb * .95, .95); nt += d * spb; }); }
+        t += beats * spb;
+      });
+    }
+    at(t + .3, time => Tone.Draw.schedule(() => { if (generation === this.generation) { this.onSlot(-1); this.onEnd(); } }, time));
+    ev.forEach(([tt, fn]) => T.schedule(fn, tt));
+    T.position = 0; T.start('+0.08');
+    this.onStatus(ins.isFallback ? 'Playing (backup tone)…' : mode === 'both' ? 'Cadence → melody + chords together' : mode === 'melody' ? 'Melody only' : mode === 'harmony' ? 'Chords only' : 'Cadence');
+  }
 }
+window.ConservatoireAudio = ConservatoireAudio;
+})();

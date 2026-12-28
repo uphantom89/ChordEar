@@ -1,31 +1,56 @@
-# Conservatoire V2 · Melody-first Functional Ear Trainer
+# Conservatoire v4 — Melody-first Functional Ear Trainer
 
-Static web app / installable PWA. No build step. Tone.js and real instrument samples are loaded from external CDNs.
+Hear a cadence, then a 4-bar melody **played together with its chords** (Classical Nylon Guitar or Grand Piano), and name each bar's chord as a Roman numeral.
 
-## Install on GitHub Pages
-1. Create a public GitHub repository, e.g. `conservatoire`.
-2. Upload all project files to the repository root.
-3. Go to **repository Settings → Pages → Build and deployment → Deploy from a branch → main → /(root)**. Do **not** use account Settings → Pages → Verified domains.
-4. Open `https://YOUR-USERNAME.github.io/conservatoire/` in iPhone Safari, tap Share → Add to Home Screen.
-5. On each release update `CACHE` in `sw.js`, commit changes, then refresh the app.
+## Files
+| File | Role |
+|---|---|
+| `index.html` | Layout (one-screen Practice / Configure, hamburger menu) |
+| `app.js` | Practice flow, settings, AI Prompt Builder, local import |
+| `audio.js` | Tone.js sampler (FluidR3_GM nylon guitar / grand piano), melody + accompaniment on one timeline |
+| `engine.js` | Levels, Roman-numeral theory, validation, de-duplication |
+| `repertoire.js` | **Global data** — shipped to every user |
+| `sw.js`, `manifest.webmanifest`, `icon.png` | PWA |
+| `tests.js` | `node tests.js` — data & engine checks |
+| `tools/` | Optional: `node tools/build.js` regenerates `repertoire.js` from `songs.js` + `user_seed.json` |
 
-## Practice
-- Tap **New phrase** to unlock Web Audio and play a tonic cadence followed by four bars of melody **simultaneously** with accompaniment.
-- Compare **Melody + Chords**, **Melody only**, **Chords only**. Each bar has four or more melody notes.
-- Answer four Roman numerals; the pad is synchronized with major/minor and level. Incorrect answers go to the review queue.
-- Configure VN/EN, decade, level, mode, source, tempo, instrument and accompaniment.
+## Deploy (GitHub Pages)
+1. Upload all files (keep folder structure) to the repo root.
+2. **Repository** → Settings → Pages → Deploy from a branch → `main` / `(root)`. (Not the account-level "Verified domains" page.)
+3. iPhone Safari → open the site → Share → **Add to Home Screen**.
 
-## Data
-- Baseline is `window.CONSERVATOIRE_REPERTOIRE` in `repertoire.js`. Every entry has `id`, `title`, `artist`, `era`, `mode`, `level`, `key`, `chords` (4 Roman labels) and `melody` (4 arrays of MIDI notes).
-- AI Prompt Builder generates an anti-duplicate prompt. Paste Delta `{"add_VN":[],"add_EN":[]}` or Full `{"version":2,"VN":[],"EN":[]}` into Apply / Merge JSON.
-- Import affects **localStorage only**, not the GitHub repository. To publish additions, use Copy JSON and manually update `repertoire.js` before committing. Existing localStorage overrides new baseline until Restore seed library is used.
-- The 50 bundled tracks are **original teaching studies** evoking decade styles, not verified transcriptions of commercial songs.
+## Data model
+- **Global** = `repertoire.js`. To give *all* users new exercises: edit `repertoire.js`, bump `CACHE` in `sw.js`, commit.
+- **Local** = AI Prompt + Import JSON. Stored in this browser's `localStorage` only; never overrides global entries (duplicates by id / title+artist / identical chords+melody are skipped).
+- Entry: `id, title, artist, source ("song"|"original"), excerpt?, era, mode, level, order, difficulty (5 = hardest … 1), key, chords[4], melody[4]`.
+  A melody bar is an array of MIDI numbers (1 beat each) or `[midi|null, beats]`.
+- `source:"song"` = excerpt of a real **public-domain** melody (traditional / classical); the song name is shown in the app.
 
-## Audio and limitations
-- Audio uses two synchronized scheduled voices. Melody is louder than harmony. The two Configure options are **Classical Nylon Guitar** and **Grand Piano**, using sampled instruments via Tone.Sampler and FluidR3_GM. If samples cannot load, the app uses a temporary synthesis fallback (not an extra instrument option). Offline sampled audio is not guaranteed unless Tone.js and sample assets are hosted locally.
-- iOS Safari audio requires user interaction. Test sound with hardware mute switch, Bluetooth/headphones, and Home Screen launch. Test offline by loading online first, closing/reopening the PWA in airplane mode.
-- `@import` Google Fonts is optional; fallback fonts are provided offline.
-- No actual device/browser listening test has been performed in this environment. See automated checks in `tests.js`.
+## Levels (pad changes with major/minor)
+| L | Major | Minor |
+|---|---|---|
+| 1 | I V | i V |
+| 2 | I IV V | i iv V |
+| 3 | I IV V vi | i iv V VI |
+| 4 | I ii iii IV V vi | i iv V VI VII |
+| 5 | — | i iv v VI VII (natural minor) |
+| 6 | + I6 IV6 V6 | + III V |
+| 7 | + Imaj7 ii7 V7 vi7 | + V7 |
+| 8 | + III V/V bVI bVII iv | + ii IV V/V |
 
-## Level compatibility note
-The 40 new studies retain the levels supplied by the user. Some Level 1–3 entries contain advanced chords (V7, ii7, Imaj7, etc.). The answer pad dynamically includes all chords in the selected study, even when beyond the nominal level. Reclassify these studies later if strict progressive difficulty is desired.
+Each exercise's level is the lowest level whose pool contains all its chords. Inside a level, exercises are ordered **hard → easy** (`order` 1 = hardest, `difficulty` 5 → 1; Configure → *Order in level* can flip to easy → hard) by a difficulty score (chord variety and changes, non-tonic start/end, new chords, non-chord tones, leaps, rhythm density).
+
+## iPhone checks
+- Sound starts only after a tap (New phrase). Silent switch: iOS 17+ uses `navigator.audioSession = "playback"`; on older iOS turn the switch off.
+- First play downloads ~20 samples per instrument (Wi-Fi); afterwards they are cached by the service worker.
+- After an update, close and reopen the Home-Screen app (bump `CACHE` in `sw.js`).
+
+## v4.2
+- 64 global studies per level (32 VN and 32 EN). Difficulty order uses the same score across both libraries; Configure can reverse it. New phrase proceeds without repetition until the filtered list is exhausted.
+- Duplicate melody check compares rhythm and relative pitch, so transposing a melody alone is not a new study. Four existing original studies were given distinct melodies; names, IDs and chords were retained.
+- Repeat replays the current exercise in the last phrase playback mode. Playing Cadence alone does not replace that mode.
+- Real themes are short, sometimes transposed or rhythmically adapted teaching excerpts. Their chord tracks are teaching harmonizations, not authoritative transcriptions. This release adds two traditional themes. Existing transcriptions have not all been checked against editions.
+
+### References for newly added traditional themes
+- [Au clair de la lune, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ly_au_clair_de_la_lune_accords_melodie_paroles.png): reference for the traditional tune, not the source of the teaching chord track.
+- [Frere Jacques, Anotona](https://anotona.com/en/pieces/frere-jacques/): traditional melody reference.
