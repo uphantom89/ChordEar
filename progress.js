@@ -5,14 +5,15 @@ const blank=()=>({events:[],queue:[],clock:{dict:0,mode:0}});
 function create(storage){
   let d; try{d=JSON.parse(storage.getItem(KEY));}catch{}
   if(!d||!Array.isArray(d.events)||!Array.isArray(d.queue)||!d.clock)d=blank();
+  d.clock.sol=Number(d.clock.sol)||0;
   let saved=Boolean(storage);
   const persist=()=>{try{storage.setItem(KEY,JSON.stringify(d));saved=true;}catch{saved=false;}};
   const id=(m,x)=>m+':'+(m==='mode'?x.index:x.id);
   function record(module,x,guess,review=false,track=true){
-    const correct=module==='dict'?x.chords.slice():[x.mode], answers=guess.slice();
+    const correct=module==='dict'?x.chords.slice():module==='sol'?[x.degree]:[x.mode], answers=guess.slice();
     if(answers.length!==correct.length)return;
     const ok=correct.every((c,i)=>c===answers[i]);
-    const level=module==='dict'?x.level:null, mode=x.mode, tick=++d.clock[module], key=id(module,x);
+    const level=module==='mode'?null:x.level, mode=x.mode, tick=++d.clock[module], key=id(module,x);
     const wrong=correct.flatMap((expected,i)=>expected===answers[i]?[]:[[expected,answers[i]]]);
     d.events.push({at:Date.now(),module,level,mode,key:x.key,exerciseId:key,review,ok,correct,answers,wrong});
     if(d.events.length>LIMIT)d.events.splice(0,d.events.length-LIMIT);
@@ -42,7 +43,7 @@ function create(storage){
     for(const k of ['n','ok','questions','right','review'])count[k]=[...groups.values()].reduce((s,x)=>s+x[k],0);
     return {count,keys:[...new Set(d.events.map(x=>x.key).filter(Boolean))].sort(),groups:[...groups.values()].sort((a,b)=>a.module.localeCompare(b.module)||(a.level||0)-(b.level||0)||a.mode.localeCompare(b.mode)),pairs:[...pairs.values()].sort((a,b)=>b.n-a.n||a.expected.localeCompare(b.expected)),pending:d.queue.filter(q=>(!filter.module||q.module===filter.module)&&(!filter.level||q.x.level===filter.level)&&(!filter.mode||q.x.mode===filter.mode)&&(!filter.key||q.x.key===filter.key)).length};
   }
-  return {record,pending,summarize,id,get saved(){return saved;}};
+  return {record,pending,summarize,id,history:()=>d.events.slice(),get saved(){return saved;}};
 }
 root.CProgress={create};if(typeof module!=='undefined'&&module.exports)module.exports=root.CProgress;
 })(globalThis);

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), t=CI18n.t;
 const read=()=>{try{return window.localStorage;}catch{return null;}};
 const store=CProgress.create(read());
-const modLabel=m=>t(m==='dict'?'Melodic Chord Dictation':'Major or Minor?');
+const modLabel=m=>t(m==='dict'?'Melodic Chord Dictation':m==='sol'?'Solfège':'Major or Minor?');
 const modeLabel=m=>t(m==='major'?'Major':'Minor');
 const label=g=>[modLabel(g.module),g.level?'L'+g.level:t('No level'),modeLabel(g.mode)].join(' · ');
 const rate=x=>x.questions?Math.round(100*x.right/x.questions):0;

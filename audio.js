@@ -67,7 +67,7 @@ class ConservatoireAudio {
       for (let k = 0, tt = 0; tt < beats * spb - 1e-6; k++, tt += step) hit(seq[k % seq.length], t + tt, k % 6 === 0 ? beats * spb - tt : step * 2.2, k % 6 === 0 ? hv + .1 : hv - .06);
     };
     let t = 0;
-    if ((mode === 'both' && opts.cadence !== false) || mode === 'cadence') {
+    if (((mode === 'both' || mode === 'solfege') && opts.cadence !== false) || mode === 'cadence') {
       const c = ex.mode === 'minor' ? ['i', 'iv', 'V', 'i'] : ['I', 'IV', 'V', 'I'];
       c.forEach((ch, k) => { const { bass, upper } = E.voicing(ch, ex.key, ex.mode), d = (k === 3 ? 2 : 1.2) * spb; hit(bass, t, d, .5); upper.forEach((m, j) => hit(m, t + j * .02, d, .42)); t += d; });
       t += spb;
@@ -76,7 +76,7 @@ class ConservatoireAudio {
       ex.melody.forEach((bar, i) => {
         const notes = E.normBar(bar), beats = notes.reduce((s, n) => s + n[1], 0), start = t;
         at(start, time => Tone.Draw.schedule(() => { if (generation === this.generation) this.onSlot(i); }, time));
-        if (mode !== 'melody') chord(ex.chords[i], start, beats);
+        if (mode !== 'melody' && mode !== 'solfege') chord(ex.chords[i], start, beats);
         if (mode !== 'harmony') { let nt = start; notes.forEach(([m, d]) => { if (m !== null) hit(m, nt, d * spb * .95, .95); nt += d * spb; }); }
         t += beats * spb;
       });
@@ -84,7 +84,7 @@ class ConservatoireAudio {
     at(t + .3, time => Tone.Draw.schedule(() => { if (generation === this.generation) { this.onSlot(-1); this.onEnd(); } }, time));
     ev.forEach(([tt, fn]) => T.schedule(fn, tt));
     T.position = 0; T.start('+0.08');
-    this.onStatus(tr(mode === 'both' ? (opts.cadence === false ? 'Melody + chords' : 'Cadence → melody + chords together') : mode === 'melody' ? 'Melody only' : mode === 'harmony' ? 'Chords only' : 'Cadence'));
+    this.onStatus(tr(mode === 'solfege' ? 'Cadence, then one note' : mode === 'both' ? (opts.cadence === false ? 'Melody + chords' : 'Cadence → melody + chords together') : mode === 'melody' ? 'Melody only' : mode === 'harmony' ? 'Chords only' : 'Cadence'));
   }
 }
 window.ConservatoireAudio = ConservatoireAudio;

@@ -1,5 +1,5 @@
 (() => {
-  const locales=window.CLocales, key='cons.ui.language'; let lang='en';
+  const locales=window.CLocales, key='cons.ui.language'; let lang='vi';
   try { const chosen=localStorage.getItem(key); if(Object.hasOwn(locales,chosen)) lang=chosen; } catch {}
   const t=(id,args={}) => (locales[lang].messages[id] ?? id).replace(/\{([a-z][a-z0-9]*)\}/gi,(m,k)=>Object.hasOwn(args,k)?String(args[k]):m);
   const texts=[], attrs=[];

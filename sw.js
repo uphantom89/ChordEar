@@ -1,8 +1,8 @@
 importScripts('./instruments.js');
 const scope=self.registration.scope, prefix='conservatoire-offline:'+scope+':';
-const site=prefix+'shell-v4.5', media=prefix+'audio-v1';
+const site=prefix+'shell-v4.6', media=prefix+'audio-v1';
 const url=p=>new URL(p,scope).href;
-const shell=['index.html','app.js','engine.js','audio.js','repertoire.js','offline.js','manifest.webmanifest','icon.png','locales.js','i18n.js','instruments.js','mode-drill.js','progress.js','statistics.js'].map(url);
+const shell=['index.html','app.js','engine.js','audio.js','repertoire.js','offline.js','manifest.webmanifest','icon.png','locales.js','i18n.js','instruments.js','mode-drill.js','progress.js','statistics.js','learning.js'].map(url);
 const required=[CInstrument.tone,...CInstrument.samples], requiredSet=new Set(required), shellSet=new Set(shell);
 const toneFallback='https://unpkg.com/tone@14.8.49/build/Tone.js';
 self.addEventListener('install',e=>e.waitUntil((async()=>{

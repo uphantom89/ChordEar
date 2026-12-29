@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -93,7 +93,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
 @media (min-width:700px){.brand{font-size:30px}.slot{height:68px}.pad button{height:50px}}
 @media (max-height:700px){.slot{height:46px}.pad button{height:38px}.pad.dense button{height:33px}.play .btn{height:36px}}
 .exercise-view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-  .practice-tabs{grid-template-columns:1.45fr 1fr}.practice-tabs button{white-space:normal;line-height:1.15;padding:0 4px}
+  .practice-tabs{grid-template-columns:1.35fr 1fr .8fr}.practice-tabs button{white-space:normal;line-height:1.15;padding:0 4px}
   .practice-tabs button[aria-pressed=true]{background:var(--raised);color:var(--gold)}
   .dict-head .eyebrow{letter-spacing:.07em;line-height:1.25}
   #pane-settings{gap:5px;flex:0 0 auto} #pane-settings .grid2{gap:5px 8px}
@@ -103,6 +103,8 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   [lang=vi] .dict-head .btn{font-size:12px;padding:0 7px}
   @media(max-height:800px){.slot{height:48px}.pad button{height:40px}.pad.dense button{height:35px}}
   .stat-card h1{font:600 25px/1.2 var(--serif);margin:0 0 8px}.stat-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}.stat-list{list-style:none;padding:0;margin:6px 0 0;max-height:175px;overflow:auto}.stat-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:5px 0;border-bottom:1px solid var(--line)}.stat-list b{font-size:12px}.stat-list span{font-size:11px;color:var(--muted)}.stat-card{flex:none}
+  .learning-line{margin-top:5px;min-height:16px}.sol-degrees{grid-template-columns:repeat(4,1fr)}
+  #solView{justify-content:flex-start} #solView .grid2{margin:0 0 2px} #unlockLevels{font-size:12px;height:32px}
 </style>
 </head>
 <body>
@@ -119,6 +121,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
         <div class="seg practice-tabs" aria-label="Practice modules">
           <button type="button" aria-pressed="true" id="dictTab">Melodic Chord Dictation</button>
           <button type="button" aria-pressed="false" id="modeTab">Major or Minor?</button>
+          <button type="button" aria-pressed="false" id="solTab">Solfège</button>
         </div>
         <div class="exercise-view" id="dictView">
       <div class="card">
@@ -135,6 +138,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
           <button class="btn" type="button" id="pCad">Cadence</button>
           <button class="btn" type="button" id="pStop" aria-label="Stop">■</button>
         </div>
+        <div class="note learning-line" id="dictLearning" role="status"></div>
         <div class="status" id="audioStatus" aria-live="polite">Tap New phrase to start (enables sound on iPhone).</div>
       </div>
 
@@ -172,6 +176,23 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
           <div id="modeFeedback" class="fb" role="status"></div>
           <div id="modeScore" class="stats"></div>
         </div>
+        <div id="solView" class="card exercise-view hidden">
+          <div class="eyebrow">Solfège: hear the scale degree</div>
+          <div class="note">Listen to the cadence, then identify the single note.</div>
+          <div class="grid2">
+            <label class="f">Level<select id="solLevel"></select></label>
+            <label class="f">Note labels<select id="solStyle"><option value="number">1–7</option><option value="do">Movable Do</option><option value="la">Movable Do (La minor)</option></select></label>
+          </div>
+          <div id="solLearning" class="note" role="status"></div>
+          <div class="btns">
+            <button type="button" class="btn primary" id="solNew">New phrase</button>
+            <button type="button" class="btn" id="solRepeat" disabled>↻ Repeat</button>
+            <button type="button" class="btn" id="solResolve" disabled>Hear resolution</button>
+          </div>
+          <div id="solAudio" class="status" role="status"></div>
+          <div id="solPad" class="pad sol-degrees"></div>
+          <div id="solResult" class="fb" role="status"></div>
+        </div>
       </section>
       <!-- CONFIGURE -->
     <section class="view hidden" id="configure" aria-label="Configure">
@@ -196,6 +217,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
             <label class="f">Auto-review mistakes<select id="autoReview"><option value="on">On</option><option value="off">Off</option></select></label>
         </div>
         <div class="stats" id="libStats"></div>
+        <div class="offline-row"><button type="button" class="btn" id="unlockLevels">Unlock all levels</button><span id="unlockStatus" class="note" role="status"></span></div>
         <div class="btns"><button class="btn" type="button" id="resetSeq">Restart level order</button><button class="btn" type="button" id="resetSettings">Reset settings</button><button class="btn" type="button" id="resetStats">Reset score</button></div>
         <div class="note">Global repertoire (repertoire.js) is shared by every user. Your imports are stored only in this browser and never change the global file.</div>
       </div>
@@ -223,7 +245,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   <div class="card stat-card">
     <h1>Statistics</h1>
     <div class="stat-filters">
-      <label class="f">Practice modules<select id="statModule"><option value="">All</option><option value="dict">Melodic Chord Dictation</option><option value="mode">Major or Minor?</option></select></label>
+      <label class="f">Practice modules<select id="statModule"><option value="">All</option><option value="dict">Melodic Chord Dictation</option><option value="mode">Major or Minor?</option><option value="sol">Solfège</option></select></label>
       <label class="f">Level<select id="statLevel"><option value="">All</option><option value="1">L1</option><option value="2">L2</option><option value="3">L3</option><option value="4">L4</option><option value="5">L5</option><option value="6">L6</option><option value="7">L7</option><option value="8">L8</option></select></label>
       <label class="f">Mode<select id="statMode"><option value="">All</option><option value="major">Major</option><option value="minor">Minor</option></select></label>
       <label class="f">Musical key<select id="statKey"><option value="">All</option></select></label>
@@ -261,6 +283,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
 <script src="./mode-drill.js"></script>
 <script src="./progress.js"></script>
 <script src="./statistics.js"></script>
+<script src="./learning.js"></script>
 <script src="./app.js"></script>
 <script src="./offline.js"></script>
 </body>

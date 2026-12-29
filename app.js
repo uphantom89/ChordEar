@@ -4,7 +4,7 @@ const t = CI18n.t;
 const E = window.CEngine, $ = id => document.getElementById(id);
 const GLOBAL = window.CONSERVATOIRE_REPERTOIRE || { version: 4, VN: [], EN: [] };
 const K = { settings: 'cons.v4.settings', local: 'cons.v4.local', stats: 'cons.v4.stats', mistakes: 'cons.v4.mistakes', seq: 'cons.v4.seq' };
-const DEFAULTS = { lang: 'BOTH', era: 'ALL', source: 'songs', kind: 'ALL', instrument: 'nylon', style: 'arp', tempo: 84, autoReview: 'on', order: 'hard', level: 1, mode: 'ALL' };
+const DEFAULTS = { lang: 'BOTH', era: 'ALL', source: 'songs', kind: 'ALL', instrument: 'nylon', style: 'arp', tempo: 84, autoReview: 'on', order: 'easy', level: 1, mode: 'ALL' };
 const load = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch { return f; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let cfg = { ...DEFAULTS, ...load(K.settings, {}) };
@@ -15,9 +15,70 @@ let seq = load(K.seq, {});
 let ex = null, answer = [], graded = false, lastMode = 'both';
 const audio = new ConservatoireAudio();
 const progress=CStats.store;
+const learning=CLearning.create((()=>{try{return localStorage;}catch{return null;}})(),[...GLOBAL.VN,...GLOBAL.EN],progress.history());
+let solLevel=+load('cons.v46.solLevel',1), solStyle=load('cons.v46.solStyle','number');
+if(!learning.open('dict',cfg.level))cfg.level=Array.from({length:8},(_,i)=>i+1).filter(l=>learning.open('dict',l)).at(-1)||1;
+if(!learning.open('sol',solLevel))solLevel=1;
+if(!['number','do','la'].includes(solStyle))solStyle='number';
+const solNames=['Tonic, third and fifth','All major degrees','All minor degrees','Mixed modes and octaves'];
+const solDeck=new Map(); let sol=null, solResult=null, solReady=false, solTicket=0, solReview=false, solMessage='Tap New phrase first.';
+function renderLevelOptions(id,module,names,value){
+  $(id).replaceChildren(...names.map((name,i)=>{const l=i+1,locked=!learning.open(module,l),o=new Option(`L${l} · ${t(name)}${locked?' · '+t('Locked'):''}`,l);o.disabled=locked;return o;}));
+  $(id).value=value;
+}
+function renderLearning(){
+  for(const [module,level,el] of [['dict',cfg.level,'dictLearning'],['sol',solLevel,'solLearning']]){
+    const x=learning.status(module,level);
+    $(el).textContent=t(x.passed?'{correct}/{total} unique correct · level passed':module==='dict'&&cfg.source==='random'?'{correct}/{total} unique correct · use shared studies to advance':'{correct}/{total} unique correct · need {need} to pass',x);
+    if(!learning.saved)$(el).textContent+=' · '+t('Learning progress could not be saved on this device.');
+  }
+  $('order').disabled=!learning.bypass;
+  if(!learning.bypass)$('order').value='easy';
+  $('unlockLevels').disabled=learning.bypass;
+  if(learning.bypass)$('unlockStatus').textContent=t(learning.saved?'All levels are unlocked on this device.':'Learning progress could not be saved on this device.');
+}
+function updateLevels(){renderLevelOptions('level','dict',E.LEVEL_NAMES,cfg.level);renderLevelOptions('solLevel','sol',solNames,solLevel);renderLearning();}
+function setSolMessage(message){solMessage=message;$('solAudio').textContent=t(message);}
+function renderSol(){
+  const pad=$('solPad');
+  pad.replaceChildren(...(sol?.degrees??[]).map(d=>{const b=document.createElement('button');b.type='button';b.textContent=CLearning.label(d,solStyle,sol.mode);b.disabled=!solReady||solResult!==null;b.addEventListener('click',()=>guessSol(String(d)));return b;}));
+  $('solRepeat').disabled=!sol; $('solResolve').disabled=!sol||solResult===null;
+  $('solResult').className='fb'+(solResult===null?'':solResult?' good':' bad');
+  $('solResult').textContent=solResult===null?'':t(solResult?'Correct: {note} ({key}).':'Not quite. The note was {note} ({key}).',{note:CLearning.label(sol.degree,solStyle,sol.mode), key:sol.key});
+}
+function interruptSol(){solTicket++;solReady=false;renderSol();}
+function newSol(){
+  if(!learning.open('sol',solLevel))return;
+  const prior=sol?.id;
+  const q=cfg.autoReview==='on'&&!solReview?progress.pending('sol',x=>x.level===solLevel,sol?progress.id('sol',sol):null,true)[0]:null;
+  if(q){sol=q.x;solReview=true;}
+  else{
+    let deck=solDeck.get(solLevel)||[];
+    if(deck.length===1&&deck[0].id===prior)deck=[];
+    if(!deck.length){deck=CLearning.makeSol(solLevel);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}}
+    if(deck.length>1&&deck.at(-1).id===prior)[deck[0],deck[deck.length-1]]=[deck.at(-1),deck[0]];
+    sol=deck.pop();solDeck.set(solLevel,deck);solReview=false;
+  }
+  solResult=null;return hearSol(false);
+}
+async function hearSol(resolve){
+  if(!sol||!learning.open('sol',sol.level)||(resolve&&solResult===null))return;
+  const ticket=++solTicket;solReady=false;renderSol();
+  const notes=resolve?CLearning.resolution(sol).map(n=>[n,.65]):[[sol.target,1.2]];
+  try{await audio.play({...sol,melody:[notes]}, {mode:resolve?'melody':'solfege',tempo:cfg.tempo,instrument:cfg.instrument});}
+  catch(e){if(ticket===solTicket)$('solAudio').textContent=t('Audio error: {error}',{error:e.message});}
+}
+function guessSol(d){
+  if(!sol||!solReady||solResult!==null||!learning.open('sol',sol.level))return;
+  const next=sol.level+1, was=learning.open('sol',next);
+  solResult=progress.record('sol',sol,[d],solReview);
+  learning.record('sol',sol,solResult);renderSol();updateLevels();
+  setSolMessage(!was&&learning.open('sol',next)?'A new level is open.':'Review the answer or try a new phrase.');
+}
+
 let isDictReview=false, isModeReview=false;
 function matchesDict(x){
-  if(!E.valid(x)||x.level!==cfg.level||(cfg.mode!=='ALL'&&x.mode!==cfg.mode))return false;
+  if(!E.valid(x)||!learning.open('dict',x.level)||x.level!==cfg.level||(cfg.mode!=='ALL'&&x.mode!==cfg.mode))return false;
   if(cfg.source==='random')return x.id.startsWith('RND');
   return !x.id.startsWith('RND')&&(cfg.lang==='BOTH'||cfg.lang===x.lang)&&(cfg.era==='ALL'||cfg.era===x.era)&&(cfg.kind==='ALL'||cfg.kind===x.source);
 }
@@ -43,9 +104,12 @@ function renderDrill(){
 function changeModule(name){
   if(practiceModule===name)return;
   audio.stop(); drillTicket++; practiceModule=name;
-  for(const [id,show] of [['dictView',name==='dict'],['modeView',name==='mode']]) $(id).classList.toggle('hidden',!show);
+  for(const [id,show] of [['dictView',name==='dict'],['modeView',name==='mode'],['solView',name==='sol']]) $(id).classList.toggle('hidden',!show);
   $('dictTab').setAttribute('aria-pressed',String(name==='dict'));
   $('modeTab').setAttribute('aria-pressed',String(name==='mode'));
+  $('solTab').setAttribute('aria-pressed',String(name==='sol'));
+  interruptSol();
+  if(name==='sol')setSolMessage(sol?'Tap Repeat to hear the note.':'Tap New phrase first.');
   if(name==='mode') { $('modeAudio').textContent=t(drillMessage); renderDrill(); }
 }
 async function hearDrill(){
@@ -89,10 +153,10 @@ function candidates() {
   let list = langs.flatMap(library).filter(x => E.valid(x) && x.level === cfg.level &&
     (cfg.mode === 'ALL' || x.mode === cfg.mode) && (cfg.era === 'ALL' || x.era === cfg.era) && (cfg.kind === 'ALL' || x.source === cfg.kind));
   list = list.map(x => ({...x, score: E.difficulty(x)}));
-  const direction = cfg.order === 'easy' ? 1 : -1;
+  const direction = !learning.bypass || cfg.order === 'easy' ? 1 : -1;
   return list.sort((a,b) => direction * (a.score - b.score) || a.id.localeCompare(b.id));
 }
-const seqKey = () => ['v4.2', cfg.lang, cfg.level, cfg.mode, cfg.era, cfg.kind, cfg.order].join('|');
+const seqKey = () => ['v4.6', cfg.lang, cfg.level, cfg.mode, cfg.era, cfg.kind, learning.bypass?cfg.order:'guided'].join('|');
 
 /* ---------- rendering ---------- */
 function currentPool() {
@@ -147,6 +211,7 @@ function setExercise(item, pos, total) {
   renderPiece(pos, total); renderPad(); renderSlots();
 }
 function newPhrase() {
+  if(!learning.open('dict',cfg.level))return;
   const q=cfg.autoReview==='on'&&!isDictReview?reviewPick('dict',false):null;
   if(q)return reviewDict(q);
   const previous=isDictReview?ex?.id:null;
@@ -172,11 +237,14 @@ function check() {
   if (answer.length !== 4) { $('feedback').className = 'fb'; $('feedback').textContent = t('Fill all 4 bars first.'); return; }
   if (graded) return;
   graded = true; stats.tries++;
-  progress.record('dict',ex,answer,isDictReview);
+  const next=ex.level+1, was=learning.open('dict',next);
+  learning.record('dict',ex,progress.record('dict',ex,answer,isDictReview));
+  updateLevels();
   const res = answer.map((c, i) => c === ex.chords[i]), ok = res.every(Boolean);
   if (ok) { stats.wins++; stats.streak++; mistakes = mistakes.filter(m => m.id !== ex.id); $('feedback').className = 'fb good'; $('feedback').textContent = t('Correct — well heard!'); }
   else { stats.streak = 0; $('feedback').className = 'fb bad'; $('feedback').textContent = t('Answer: {value}',{value:ex.chords.join(' – ')});
      }
+  if(!was&&learning.open('dict',next))$('feedback').textContent+=' · '+t('A new level is open.');
   save(K.stats, stats); save(K.mistakes, mistakes); renderTop(); renderSlots(res);
 }
 
@@ -190,6 +258,7 @@ function go(view, pane) {
   $('statistic').classList.toggle('hidden',view!=='statistic');
   if(view==='statistic'){audio.stop();drillTicket++;CStats.render();}
   if(view==='configure') { audio.stop(); drillTicket++; }
+  if(view!=='practice')interruptSol();
   $('practice').classList.toggle('hidden', view !== 'practice'); $('configure').classList.toggle('hidden', view !== 'configure');
   if (pane) showPane(pane);
   const cur = view === 'configure' ? (pane || 'settings') : view;
@@ -205,11 +274,11 @@ function showPane(p) {
 
 /* ---------- configure ---------- */
 const SETTING_IDS = ['lang', 'era', 'source', 'kind', 'instrument', 'style', 'tempo', 'order', 'autoReview'];
-function applyCfg() { SETTING_IDS.forEach(id => $(id).value = cfg[id]); $('level').value = cfg.level; $('mode').value = cfg.mode; }
+function applyCfg() { SETTING_IDS.forEach(id => $(id).value = cfg[id]); $('level').value = cfg.level; $('mode').value = cfg.mode; renderLearning(); }
 function readCfg() {
-  SETTING_IDS.forEach(id => cfg[id] = $(id).value);
+  SETTING_IDS.forEach(id => { if(id !== 'order' || learning.bypass) cfg[id] = $(id).value; });
   cfg.tempo = Math.max(45, Math.min(160, parseInt(cfg.tempo, 10) || DEFAULTS.tempo)); $('tempo').value = cfg.tempo;
-  save(K.settings, cfg); renderStats();
+  save(K.settings, cfg); renderStats(); renderLearning();
 }
 function nextId(lang) { const n = library(lang).map(x => +(/^(?:VN|EN)(\d+)$/.exec(x.id) || [0, 0])[1]); return lang + String(Math.max(0, ...n) + 1).padStart(3, '0'); }
 function buildPrompt() {
@@ -259,7 +328,7 @@ function merge() {
 for(const [id,locale] of Object.entries(CI18n.locales)) $('uiLanguage').add(new Option(locale.name,id));
 $('uiLanguage').value=CI18n.language;
 function localizedOptions(){
-  for(const id of ['level','aiLevel']) {
+  for(const id of ['aiLevel']) {
     const el=$(id), v=el.value||'1';
     el.replaceChildren(...E.LEVEL_NAMES.map((name,i)=>new Option(`L${i+1} · ${t(name)}`,i+1))); el.value=v;
   }
@@ -268,7 +337,7 @@ function localizedOptions(){
   $('instrument').value=Object.hasOwn(CInstrument.instruments,v)?v:'nylon';
 }
 function renderLanguage(){
-  localizedOptions(); renderTop(); renderStats(); renderDrill();
+  localizedOptions(); updateLevels(); renderTop(); renderStats(); renderDrill(); renderSol(); setSolMessage(solMessage);
   if(ex)renderPiece(piecePos,pieceTotal);
   else { $('title').textContent=t('Ready when you are'); $('meta').textContent=`L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level-1])} · ${t('{n} exercises',{n:candidates().length})}`; }
   if(!ex)$('audioStatus').textContent=t('Tap New phrase to start (enables sound on iPhone).');
@@ -276,9 +345,26 @@ function renderLanguage(){
 }
 $('uiLanguage').addEventListener('change',()=>CI18n.set($('uiLanguage').value));
 document.addEventListener('cons:language',renderLanguage);
-localizedOptions(); applyCfg(); renderLanguage(); renderPad(); renderSlots();
+localizedOptions(); updateLevels(); applyCfg(); renderLanguage(); renderPad(); renderSlots();
 $('dictTab').addEventListener('click',()=>changeModule('dict'));
 $('modeTab').addEventListener('click',()=>changeModule('mode'));
+$('solTab').addEventListener('click',()=>changeModule('sol'));
+$('solStyle').value=solStyle;
+$('solStyle').addEventListener('change',()=>{solStyle=$('solStyle').value;save('cons.v46.solStyle',solStyle);renderSol();});
+$('solLevel').addEventListener('change',()=>{
+  const next=+$('solLevel').value;
+  if(!learning.open('sol',next)){$('solLevel').value=solLevel;return;}
+  audio.stop();sol=null;solResult=null;solReview=false;solLevel=next;save('cons.v46.solLevel',solLevel);interruptSol();renderLearning();setSolMessage('Tap New phrase first.');
+});
+$('solNew').addEventListener('click',newSol);
+$('solRepeat').addEventListener('click',()=>hearSol(false));
+$('solResolve').addEventListener('click',()=>hearSol(true));
+$('unlockLevels').addEventListener('click',()=>{
+  const response=window.prompt(t('Unlock all levels? Type OK to confirm.'),'');
+  if(response===null)return;
+  if(!learning.unlock(response)){$('unlockStatus').textContent=t('Not unlocked. Type OK exactly to confirm.');return;}
+  $('order').value=cfg.order;updateLevels();
+});
 $('modeNew').addEventListener('click',newDrill);
 $('modeRepeat').addEventListener('click',hearDrill);
 $('modeReview').addEventListener('click',()=>{
@@ -290,8 +376,9 @@ $('modeStop').addEventListener('click',()=>{audio.stop();drillTicket++;drillMess
 $('guessMajor').addEventListener('click',()=>guessMode('major'));
 $('guessMinor').addEventListener('click',()=>guessMode('minor'));
 audio.onSlot = i => document.querySelectorAll('.slot').forEach((s, j) => s.classList.toggle('playing', practiceModule==='dict'&&j === i));
-audio.onStatus = s => $(practiceModule==='mode'?'modeAudio':'audioStatus').textContent = s;
+audio.onStatus = s => $(practiceModule==='sol'?'solAudio':practiceModule==='mode'?'modeAudio':'audioStatus').textContent = s;
 audio.onEnd = () => {
+  if(practiceModule==='sol'){solReady=Boolean(sol)&&solResult===null;renderSol();setSolMessage(solReady?'Choose the scale degree.':'Review the answer or try a new phrase.');return;}
   if(practiceModule==='mode'){drillMessage=drillResult===null?'Listen, then choose Major or Minor.':'Done · ↻ Repeat to hear it again';$('modeAudio').textContent=t(drillMessage);}
   else $('audioStatus').textContent=t('Done · ↻ Repeat to hear it again');
 };
@@ -314,10 +401,11 @@ $('clear').addEventListener('click', () => { if (!graded) { answer = []; renderS
 $('review').addEventListener('click', () => {
   const q=reviewPick('dict',true);
   if(q)return reviewDict(q);
-  if (!mistakes.length) { $('feedback').className = 'fb'; $('feedback').textContent = t('Mistake queue is empty.'); return; }
-  const m = mistakes.shift(); save(K.mistakes, mistakes); renderTop(); setExercise(m); play('both');
+  const legacyIndex=mistakes.findIndex(x=>matchesDict(x)&&x.id!==ex?.id);
+  if (legacyIndex<0) { $('feedback').className = 'fb'; $('feedback').textContent = t('Mistake queue is empty.'); return; }
+  const [m] = mistakes.splice(legacyIndex,1); save(K.mistakes, mistakes); renderTop(); setExercise(m); play('both');
 });
-$('level').addEventListener('change', () => { cfg.level = +$('level').value; save(K.settings, cfg); ex = null; renderPad(); answer = []; renderSlots(); $('repeat').disabled = true; $('title').textContent = t('Ready when you are'); $('badge').textContent = '—'; $('meta').textContent = `L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level - 1])} · ${t('{n} exercises',{n:candidates().length})}`; });
+$('level').addEventListener('change', () => { const next=+$('level').value; if(!learning.open('dict',next)){$('level').value=cfg.level;return;} audio.stop(); cfg.level=next; renderLearning(); save(K.settings,cfg); ex=null; renderPad(); answer = []; renderSlots(); $('repeat').disabled = true; $('title').textContent = t('Ready when you are'); $('badge').textContent = '—'; $('meta').textContent = `L${cfg.level} · ${t(E.LEVEL_NAMES[cfg.level - 1])} · ${t('{n} exercises',{n:candidates().length})}`; });
 $('mode').addEventListener('change', () => { cfg.mode = $('mode').value; save(K.settings, cfg); if (!ex) renderPad(); $('meta').textContent = `L${cfg.level} · ${t('{n} exercises match',{n:candidates().length})}`; });
 SETTING_IDS.forEach(id => $(id).addEventListener('change', readCfg));
 $('resetSeq').addEventListener('click', () => { seq = {}; save(K.seq, seq); $('libStats').textContent += '\n'+t('Order restarted.'); });
