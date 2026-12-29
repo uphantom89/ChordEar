@@ -1,4 +1,4 @@
-# Conservatoire v4.4 | Luyện tai hòa âm
+# Conservatoire v4.5 | Luyện tai hòa âm
 
 **Tiếng Việt** · [English](README.en.md)
 
@@ -18,7 +18,7 @@ Hai module dùng chung 5 âm sắc chọn ở mục **Nhạc cụ**: Classical N
 ## Cập nhật GitHub Pages và tải offline
 
 1. Giải nén ZIP và chép nội dung vào thư mục GitHub Pages hiện tại, cùng cấp với `index.html`. Giữ thư mục `tools/` nếu cần tạo lại kho bài. Không cần chạy build để deploy.
-2. Sau khi publish, mở lại app khi có mạng. Nếu còn thấy giao diện v4.3, tải lại trang hoặc đóng và mở lại app từ Home Screen. Giữ nguyên địa chỉ để tiếp tục dùng dữ liệu trình duyệt hiện tại; không cần xóa dữ liệu site.
+2. Sau khi publish, mở lại app khi có mạng. Nếu còn thấy giao diện cũ, tải lại trang hoặc đóng và mở lại app từ Home Screen. Giữ nguyên địa chỉ để tiếp tục dùng dữ liệu trình duyệt hiện tại; không cần xóa dữ liệu site.
 3. Trong app trên Home Screen, vào **Cài đặt → Tải để dùng offline**. Lần đầu cần mạng để lưu app, Tone.js và 100 mẫu MP3 (20 mẫu mỗi nhạc cụ). ZIP không kèm MP3. Chờ **Sẵn sàng offline · 5 nhạc cụ**.
 4. Đóng app, bật chế độ máy bay và tắt Wi-Fi, rồi mở app từ Home Screen. Thử Bài mới và Nghe lại trong cả hai module. Đổi qua từng nhạc cụ để kiểm tra âm thanh thật.
 
@@ -28,3 +28,11 @@ Hai module dùng chung 5 âm sắc chọn ở mục **Nhạc cụ**: Classical N
 
 - Sửa `repertoire.js` để cập nhật kho chung cho mọi người dùng, rồi tăng cache shell trong `sw.js` và publish. AI Prompt Builder và Nhập JSON chỉ thay đổi kho cá nhân trên thiết bị.
 - `tools/build.js`, `tools/songs.js`, `tools/user_seed.json` dùng để tạo lại kho bài. Chạy `node tools/build.js` rồi `node tests.js` từ thư mục gốc. Build **ghi đè** `repertoire.js`; sao lưu chỉnh sửa trực tiếp trước khi chạy.
+
+## v4.5: Thống kê và ôn lỗi
+
+- **☰ → Thống kê**: lọc theo module, L1–L8, Trưởng/Thứ và giọng nhạc như C hoặc Am. Module Trưởng/Thứ không phân cấp. Xem số bài đúng hoàn toàn, số đáp án đúng và các cặp đáp án hay nhầm theo chiều đúng → đã chọn. Mỗi nhóm cần ít nhất 5 lượt để so sánh điểm mạnh/yếu.
+- Lịch sử chi tiết lưu cục bộ 1.500 lượt đã chấm gần nhất. Điểm tổng cũ vẫn giữ nguyên; bản cũ không có đủ dữ liệu để dựng lại lịch sử chi tiết.
+- Khi bật tự ôn, bài sai đủ điều kiện trở lại sau ít nhất 2 lượt đã chấm cùng module. Ưu tiên bài từng sai nhiều lần, xen kẽ với bài mới. Sau lần ôn đúng thứ nhất, đợi thêm 4 lượt; hai lần ôn đúng liên tiếp đưa bài ra khỏi hàng đợi. Nút **Ôn bài** cho phép ôn chủ động. Hàng đợi lưu tối đa 150 bài.
+
+Kiểm tra logic mới: `node tests-progress.js`.

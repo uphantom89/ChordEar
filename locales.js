@@ -30,7 +30,7 @@ window.CLocales = {
       "Check": "Chấm",
       "Undo": "Lùi",
       "Clear": "Xóa",
-      "Review": "Ôn lỗi",
+      "Review": "Ôn bài",
       "Stop": "Dừng",
       "Settings": "Cài đặt",
       "AI Prompt": "Prompt AI",
@@ -57,7 +57,7 @@ window.CLocales = {
       "Hard → Easy": "Khó → dễ",
       "Easy → Hard": "Dễ → khó",
       "Interface language": "Ngôn ngữ giao diện",
-      "Auto-review mistakes": "Tự thêm bài sai vào ôn tập",
+      "Auto-review mistakes": "Tự động xen kẽ bài ôn lỗi",
       "On": "Bật",
       "Off": "Tắt",
       "Restart level order": "Luyện lại từ đầu",
@@ -153,7 +153,24 @@ window.CLocales = {
       "Download failed: {file}": "Tải lỗi: {file}",
       "Reload online once and retry.": "Mở lại khi có mạng rồi thử lại.",
       "Offline setup timed out. Reload online and retry.": "Quá thời gian tải offline. Mở lại khi có mạng rồi thử lại.",
-      "Paste Delta {\"add_VN\":[],\"add_EN\":[]} or Full {\"version\":4,\"VN\":[],\"EN\":[]} — markdown fences OK": "Dán JSON chỉ bài mới hoặc JSON đầy đủ. Có thể giữ hàng rào Markdown."
+      "Paste Delta {\"add_VN\":[],\"add_EN\":[]} or Full {\"version\":4,\"VN\":[],\"EN\":[]} — markdown fences OK": "Dán JSON chỉ bài mới hoặc JSON đầy đủ. Có thể giữ hàng rào Markdown.",
+      "Statistics": "Thống kê",
+      "No level": "Không phân cấp",
+      "Results by group": "Kết quả theo nhóm",
+      "Common mistakes": "Lỗi hay gặp",
+      "{ok}/{n} fully correct · {right}/{questions} answers correct": "{ok}/{n} bài đúng toàn bộ · {right}/{questions} đáp án đúng",
+      "No graded attempts for these filters yet.": "Chưa có lượt đã chấm theo bộ lọc này.",
+      "{n} exercises in review": "{n} bài trong hàng đợi ôn tập",
+      "Complete 5 attempts in a group before comparing strengths.": "Cần ít nhất 5 lượt trong mỗi nhóm để so sánh điểm mạnh và yếu.",
+      "Strongest: {best}. Focus next: {weak}.": "Mạnh nhất: {best}. Nên luyện thêm: {weak}.",
+      "Group with enough practice: {group} ({rate}%).": "Nhóm đủ dữ liệu: {group} ({rate}%).",
+      "{right}/{questions} answers · {ok}/{n} fully correct · {rate}%": "{right}/{questions} đáp án · {ok}/{n} bài đúng toàn bộ · {rate}%",
+      "{expected} mistaken for {chosen}: {n}": "{expected} bị nhầm thành {chosen}: {n} lần",
+      "No mistakes in these results.": "Không có lỗi trong kết quả đang xem.",
+      "This device only · last 1,500 graded attempts.": "Chỉ lưu trên thiết bị này · 1.500 lượt đã chấm gần nhất.",
+      "Storage unavailable. New results may be lost when you close the app.": "Không lưu được dữ liệu. Kết quả mới có thể mất khi đóng app.",
+      "No review exercises match the current filters.": "Không có bài ôn phù hợp bộ lọc hiện tại.",
+      "Musical key": "Giọng nhạc"
     }
   }
 };

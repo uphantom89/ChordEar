@@ -14,6 +14,23 @@ let mistakes = load(K.mistakes, []);
 let seq = load(K.seq, {});
 let ex = null, answer = [], graded = false, lastMode = 'both';
 const audio = new ConservatoireAudio();
+const progress=CStats.store;
+let isDictReview=false, isModeReview=false;
+function matchesDict(x){
+  if(!E.valid(x)||x.level!==cfg.level||(cfg.mode!=='ALL'&&x.mode!==cfg.mode))return false;
+  if(cfg.source==='random')return x.id.startsWith('RND');
+  return !x.id.startsWith('RND')&&(cfg.lang==='BOTH'||cfg.lang===x.lang)&&(cfg.era==='ALL'||cfg.era===x.era)&&(cfg.kind==='ALL'||cfg.kind===x.source);
+}
+function reviewPick(module,manual){
+  const current=module==='dict'?ex:drill;
+  return progress.pending(module,module==='dict'?matchesDict:undefined,current?progress.id(module,current):null,!manual)[0];
+}
+function reviewDict(q){setExercise(q.x);isDictReview=true;return play('both');}
+function reviewMode(q){
+  lastDrill=q.x.index;drill=q.x;isModeReview=true;drillResult=null;
+  $('modeRepeat').disabled=false;renderDrill();return hearDrill();
+}
+
 let practiceModule='dict', drill=null, drillResult=null, drillPlayable=false, drillTicket=0, pending=[];
 let drillStats=load('cons.v44.modeStats',{wins:0,tries:0});
 let lastDrill=-1, drillMessage='Tap New phrase first.';
@@ -41,6 +58,11 @@ async function hearDrill(){
   } catch(e){ if(ticket===drillTicket) $('modeAudio').textContent=t('Audio error: {error}',{error:e.message}); }
 }
 function newDrill(){
+  const q=cfg.autoReview==='on'&&!isModeReview?reviewPick('mode',false):null;
+  if(q)return reviewMode(q);
+  isModeReview=false;
+  if(pending.length===1&&pending[0]===lastDrill)pending=[];
+  if(pending.length>1&&pending.at(-1)===lastDrill)[pending[0],pending[pending.length-1]]=[pending.at(-1),pending[0]];
   if(!pending.length){
     pending=Array.from({length:CModeDrill.size},(_,i)=>i);
     for(let i=pending.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [pending[i],pending[j]]=[pending[j],pending[i]];}
@@ -51,7 +73,7 @@ function newDrill(){
 }
 function guessMode(mode){
   if(!drill||!drillPlayable||drillResult!==null)return;
-  drillResult=drill.mode===mode; drillStats.tries++; if(drillResult)drillStats.wins++;
+  drillResult=drill.mode===mode; progress.record('mode',drill,[mode],isModeReview); drillStats.tries++; if(drillResult)drillStats.wins++;
   save('cons.v44.modeStats',drillStats); allowGuess(false); renderDrill();
 }
 
@@ -96,7 +118,7 @@ function renderSlots(result) {
 }
 function renderTop() {
   $('score').textContent = `${t('{wins}/{tries} · streak {streak}',stats)}`;
-  $('mq').textContent = mistakes.length;
+  $('mq').textContent = new Set([...mistakes.map(m=>m.id),...progress.pending('dict').map(q=>q.x.id)]).size;
 }
 let piecePos, pieceTotal;
 function renderPiece(pos, total) {
@@ -119,18 +141,23 @@ function renderStats() {
 
 /* ---------- practice flow ---------- */
 function setExercise(item, pos, total) {
+  isDictReview=false;
   audio.stop(); ex = JSON.parse(JSON.stringify(item)); answer = []; graded = false; lastMode = 'both';
   $('feedback').textContent = ''; $('feedback').className = 'fb'; $('repeat').disabled = false;
   renderPiece(pos, total); renderPad(); renderSlots();
 }
 function newPhrase() {
+  const q=cfg.autoReview==='on'&&!isDictReview?reviewPick('dict',false):null;
+  if(q)return reviewDict(q);
+  const previous=isDictReview?ex?.id:null;
   if (cfg.source === 'random') {
     const mode = cfg.mode !== 'ALL' ? cfg.mode : (!E.pool('major', cfg.level) ? 'minor' : Math.random() < .5 ? 'minor' : 'major');
     setExercise(E.randomStudy(cfg.level, mode)); return play('both');
   }
   const list = candidates();
   if (!list.length) { $('audioStatus').textContent = t('No exercise matches these filters (e.g. L5 is minor-only). Change Mode/Decade.'); return; }
-  const k = seqKey(), i = (seq[k] || 0) % list.length;
+  const k=seqKey();let i=(seq[k]||0)%list.length;
+  if(list.length>1&&list[i].id===previous)i=(i+1)%list.length;
   seq[k] = i + 1; save(K.seq, seq);
   setExercise(list[i], i + 1, list.length); play('both');
 }
@@ -145,10 +172,11 @@ function check() {
   if (answer.length !== 4) { $('feedback').className = 'fb'; $('feedback').textContent = t('Fill all 4 bars first.'); return; }
   if (graded) return;
   graded = true; stats.tries++;
+  progress.record('dict',ex,answer,isDictReview);
   const res = answer.map((c, i) => c === ex.chords[i]), ok = res.every(Boolean);
   if (ok) { stats.wins++; stats.streak++; mistakes = mistakes.filter(m => m.id !== ex.id); $('feedback').className = 'fb good'; $('feedback').textContent = t('Correct — well heard!'); }
   else { stats.streak = 0; $('feedback').className = 'fb bad'; $('feedback').textContent = t('Answer: {value}',{value:ex.chords.join(' – ')});
-    if (cfg.autoReview === 'on' && !mistakes.some(m => m.id === ex.id)) mistakes.push(ex); mistakes = mistakes.slice(-50); }
+     }
   save(K.stats, stats); save(K.mistakes, mistakes); renderTop(); renderSlots(res);
 }
 
@@ -159,11 +187,13 @@ function openMenu(open) {
   if (open) $('drawer').querySelector('.nav-item').focus();
 }
 function go(view, pane) {
+  $('statistic').classList.toggle('hidden',view!=='statistic');
+  if(view==='statistic'){audio.stop();drillTicket++;CStats.render();}
   if(view==='configure') { audio.stop(); drillTicket++; }
   $('practice').classList.toggle('hidden', view !== 'practice'); $('configure').classList.toggle('hidden', view !== 'configure');
   if (pane) showPane(pane);
-  const cur = view === 'practice' ? 'practice' : (pane || 'settings');
-  document.querySelectorAll('.nav-item').forEach(n => n.setAttribute('aria-current', String((n.dataset.go === 'practice' ? 'practice' : n.dataset.pane) === cur)));
+  const cur = view === 'configure' ? (pane || 'settings') : view;
+  document.querySelectorAll('.nav-item').forEach(n => n.setAttribute('aria-current', String((n.dataset.go==='configure'?n.dataset.pane:n.dataset.go) === cur)));
   if (view === 'configure') renderStats();
   openMenu(false);
 }
@@ -251,6 +281,11 @@ $('dictTab').addEventListener('click',()=>changeModule('dict'));
 $('modeTab').addEventListener('click',()=>changeModule('mode'));
 $('modeNew').addEventListener('click',newDrill);
 $('modeRepeat').addEventListener('click',hearDrill);
+$('modeReview').addEventListener('click',()=>{
+  const q=reviewPick('mode',true);
+  if(q)return reviewMode(q);
+  $('modeAudio').textContent=t('No review exercises match the current filters.');
+});
 $('modeStop').addEventListener('click',()=>{audio.stop();drillTicket++;drillMessage='Stopped';$('modeAudio').textContent=t(drillMessage);});
 $('guessMajor').addEventListener('click',()=>guessMode('major'));
 $('guessMinor').addEventListener('click',()=>guessMode('minor'));
@@ -277,6 +312,8 @@ $('check').addEventListener('click', check);
 $('undo').addEventListener('click', () => { if (!graded) { answer.pop(); renderSlots(); } });
 $('clear').addEventListener('click', () => { if (!graded) { answer = []; renderSlots(); } });
 $('review').addEventListener('click', () => {
+  const q=reviewPick('dict',true);
+  if(q)return reviewDict(q);
   if (!mistakes.length) { $('feedback').className = 'fb'; $('feedback').textContent = t('Mistake queue is empty.'); return; }
   const m = mistakes.shift(); save(K.mistakes, mistakes); renderTop(); setExercise(m); play('both');
 });

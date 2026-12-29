@@ -1,4 +1,4 @@
-# Conservatoire v4.4 | Functional Ear Training
+# Conservatoire v4.5 | Functional Ear Training
 
 [Tiếng Việt](README.md) · **English**
 
@@ -23,3 +23,11 @@ Chromium UI and offline reload were tested with fixtures, not real sample playba
 ## Repertoire maintenance
 
 Update `repertoire.js`, bump the shell cache version in `sw.js`, and publish to change the global library. AI Prompt Builder and JSON imports affect only this device. `tools/` contains the source files and generator. From the project root, `node tools/build.js` **overwrites** `repertoire.js`; back up manual edits first, then run `node tests.js`.
+
+## v4.5: Statistics and targeted review
+
+- **☰ → Statistics** filters by practice module, level, Major/Minor and musical key. Major/Minor identification has no levels. Whole-exercise and per-answer accuracy are separate. Common mistakes show the expected and chosen answer. Each group needs at least five attempts to enter the strengths comparison.
+- The latest 1,500 graded attempts are stored on this device. Old aggregate scores remain, but detailed history starts with v4.5.
+- With automatic review enabled, a missed item becomes eligible after two more graded attempts in the same module. Frequently missed items take priority. A successful review schedules the item four attempts later; two successive correct reviews remove it from the queue. Manual review can start earlier. The queue holds up to 150 items.
+
+Test the new progress logic with `node tests-progress.js`.

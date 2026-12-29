@@ -102,7 +102,8 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   .offline-row .btn{height:32px;font-size:12px}.offline-row .note{flex:1;min-width:120px}
   [lang=vi] .dict-head .btn{font-size:12px;padding:0 7px}
   @media(max-height:800px){.slot{height:48px}.pad button{height:40px}.pad.dense button{height:35px}}
-  </style>
+  .stat-card h1{font:600 25px/1.2 var(--serif);margin:0 0 8px}.stat-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}.stat-list{list-style:none;padding:0;margin:6px 0 0;max-height:175px;overflow:auto}.stat-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:5px 0;border-bottom:1px solid var(--line)}.stat-list b{font-size:12px}.stat-list span{font-size:11px;color:var(--muted)}.stat-card{flex:none}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -161,6 +162,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
             <button type="button" class="btn primary" id="modeNew">New phrase</button>
             <button type="button" class="btn" id="modeRepeat" disabled>↻ Repeat</button>
             <button type="button" class="btn" id="modeStop">Stop</button>
+            <button type="button" class="btn" id="modeReview">Review</button>
           </div>
           <div class="status" id="modeAudio" role="status"></div>
           <div class="grid2">
@@ -217,7 +219,24 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
         <div class="note" id="mergeStatus" aria-live="polite"></div>
       </div>
     </section>
-  </main>
+  <section class="view hidden" id="statistic" aria-label="Statistics">
+  <div class="card stat-card">
+    <h1>Statistics</h1>
+    <div class="stat-filters">
+      <label class="f">Practice modules<select id="statModule"><option value="">All</option><option value="dict">Melodic Chord Dictation</option><option value="mode">Major or Minor?</option></select></label>
+      <label class="f">Level<select id="statLevel"><option value="">All</option><option value="1">L1</option><option value="2">L2</option><option value="3">L3</option><option value="4">L4</option><option value="5">L5</option><option value="6">L6</option><option value="7">L7</option><option value="8">L8</option></select></label>
+      <label class="f">Mode<select id="statMode"><option value="">All</option><option value="major">Major</option><option value="minor">Minor</option></select></label>
+      <label class="f">Musical key<select id="statKey"><option value="">All</option></select></label>
+    </div>
+    <div id="statHeadline" class="fb" role="status"></div>
+    <div id="statFocus" class="note"></div>
+    <div id="statPending" class="note"></div>
+  </div>
+  <div class="card stat-card"><div class="eyebrow">Results by group</div><ul id="statGroups" class="stat-list"></ul></div>
+  <div class="card stat-card"><div class="eyebrow">Common mistakes</div><ul id="statPairs" class="stat-list"></ul><div id="statNoErrors" class="note"></div></div>
+  <div id="statStorage" class="note"></div>
+</section>
+</main>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -227,6 +246,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
   <button class="nav-item" type="button" data-go="configure" data-pane="settings">Configure <span>›</span></button>
   <button class="nav-item sub" type="button" data-go="configure" data-pane="ai">AI Prompt Builder</button>
   <button class="nav-item sub" type="button" data-go="configure" data-pane="import">Import JSON</button>
+  <button class="nav-item" type="button" data-go="statistic">Statistics <span>›</span></button>
   <div class="help"><b>How to listen</b><br>1 · The cadence sets the key (major or minor).<br>2 · Follow the melody — the chord under each bar changes its colour.<br>3 · Name each bar's chord as a Roman numeral, then Check.<br>Use ♫ Melody / ♬ Chords to isolate a layer, ↻ Repeat to hear the last playback again.</div>
 </nav>
 
@@ -239,6 +259,8 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu
 <script>if(!window.Tone)document.write('<script crossorigin="anonymous" src="https://unpkg.com/tone@14.8.49/build/Tone.js"><\/script>')</script>
 <script src="./audio.js"></script>
 <script src="./mode-drill.js"></script>
+<script src="./progress.js"></script>
+<script src="./statistics.js"></script>
 <script src="./app.js"></script>
 <script src="./offline.js"></script>
 </body>
